@@ -54,6 +54,7 @@ export default defineConfig({
         'icons/favicon-32x32.png',
         'icons/favicon-16x16.png',
         'icons/apple-touch-icon.png',
+        'icons/site.webmanifest',
         // Offline music: precached explicitly so all tracks are available
         // without a network connection after the first visit.
         'ogg/*.ogg',
