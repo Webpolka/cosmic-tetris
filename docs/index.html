@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050714" />
+    <meta name="description" content="Cosmic Tetris — космический Тетрис с классической механикой, SRS, HOLD, NEXT и атмосферной музыкой." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cosmic Tetris" />
+    <link rel="icon" type="image/x-icon" href="/icons/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <title>Cosmic Tetris</title>
+    <script type="module" crossorigin src="/build/index-a1Qh2hlH.js"></script>
+    <link rel="stylesheet" crossorigin href="/build/index-BdHl1dQ4.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
+  <body>
+    <canvas id="space-background" aria-hidden="true"></canvas>
+
+    <div id="app">
+      <section id="menu-screen" class="screen menu-screen">
+        <div class="menu-content">
+          <img
+            class="game-logo"
+            src="/images/alyona-logo.png"
+            alt="Alyona Games"
+            width="1024"
+            height="683"
+          />
+          <div class="title-block">
+            <h1>COSMIC <span>TETRIS</span></h1>
+            <p class="tagline">Классика в глубоком космосе</p>
+          </div>
+
+          <div class="best-score">
+            <span>ЛУЧШИЙ РЕЗУЛЬТАТ</span>
+            <strong id="menu-high-score">0</strong>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-start" class="btn btn-primary">ИГРАТЬ</button>
+            <div class="menu-row">
+              <button id="btn-settings" class="btn btn-ghost">НАСТРОЙКИ</button>
+              <button id="btn-menu-music" class="btn btn-ghost" aria-pressed="true">
+                МУЗЫКА: ВКЛ
+              </button>
+            </div>
+          </div>
+
+          <p class="keyboard-hint">
+            ← → движение · ↑ вращение · Пробел — сброс · C — HOLD · P — пауза
+          </p>
+        </div>
+      </section>
+
+      <section id="game-screen" class="screen game-screen" hidden>
+        <header class="game-topbar">
+          <div class="brand-mini" aria-hidden="true">COSMIC <span>TETRIS</span></div>
+          <div class="hud-stats">
+            <div class="hud-stat">
+              <span class="label">СЧЁТ</span>
+              <strong id="hud-score">0</strong>
+            </div>
+            <div class="hud-stat">
+              <span class="label">РЕКОРД</span>
+              <strong id="hud-highscore">0</strong>
+            </div>
+            <div class="hud-stat">
+              <span class="label">УРОВЕНЬ</span>
+              <strong id="hud-level">1</strong>
+            </div>
+            <div class="hud-stat">
+              <span class="label">ЛИНИИ</span>
+              <strong id="hud-lines">0</strong>
+            </div>
+          </div>
+          <button id="btn-pause" class="icon-btn" aria-label="Пауза">
+            <span class="pause-icon">❚❚</span>
+          </button>
+        </header>
+
+        <div class="game-body">
+          <aside class="side-panel side-left">
+            <section class="panel hold-panel">
+              <header><span>HOLD</span><kbd>C</kbd></header>
+              <canvas id="hold-canvas" aria-label="Удерживаемая фигура"></canvas>
+            </section>
+            <div class="key-hints" aria-hidden="true">
+              <p><kbd>←</kbd><kbd>→</kbd> движение</p>
+              <p><kbd>↓</kbd> мягкое падение</p>
+              <p><kbd>↑</kbd> вращение</p>
+              <p><kbd>Space</kbd> хард-дроп</p>
+              <p><kbd>P</kbd> пауза</p>
+            </div>
+          </aside>
+
+          <div class="board-area">
+            <div class="board-frame" id="board-frame">
+              <canvas id="board-canvas" aria-label="Игровое поле"></canvas>
+              <div id="combo-badge" class="combo-badge" hidden></div>
+            </div>
+          </div>
+
+          <aside class="side-panel side-right">
+            <section class="panel next-panel">
+              <header><span>NEXT</span></header>
+              <canvas id="next-canvas" aria-label="Следующая фигура"></canvas>
+            </section>
+            <div class="level-track" title="До следующего уровня">
+              <div class="level-track-label">УРОВЕНЬ <span id="level-text">1</span></div>
+              <div class="level-track-bar"><span id="level-progress"></span></div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="touch-controls" id="touch-controls" aria-label="Сенсорное управление">
+          <div class="touch-pad">
+            <button type="button" data-action="hold" class="touch-btn">
+              <span class="touch-icon">⇄</span><span class="touch-label">HOLD</span>
+            </button>
+            <button type="button" data-action="rotateCW" class="touch-btn">
+              <span class="touch-icon">↻</span><span class="touch-label">ПОВОРОТ</span>
+            </button>
+            <button type="button" data-action="hardDrop" class="touch-btn">
+              <span class="touch-icon">⤓</span><span class="touch-label">СБРОС</span>
+            </button>
+          </div>
+          <div class="touch-pad">
+            <button type="button" data-action="left" class="touch-btn">
+              <span class="touch-icon">◀</span>
+            </button>
+            <button type="button" data-action="down" class="touch-btn">
+              <span class="touch-icon">▼</span>
+            </button>
+            <button type="button" data-action="right" class="touch-btn">
+              <span class="touch-icon">▶</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+
+    <div id="settings-overlay" class="overlay" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 id="settings-title">НАСТРОЙКИ</h2>
+        <div class="setting-row">
+          <span>Музыка</span>
+          <button id="setting-music-toggle" class="switch" role="switch" aria-checked="true">ВКЛ</button>
+        </div>
+        <label class="slider-row">
+          <span>Громкость музыки</span>
+          <input id="setting-music-volume" type="range" min="0" max="1" step="0.05" value="0.5" />
+        </label>
+        <div class="setting-row">
+          <span>Звуковые эффекты</span>
+          <button id="setting-sfx-toggle" class="switch" role="switch" aria-checked="true">ВКЛ</button>
+        </div>
+        <label class="slider-row">
+          <span>Громкость эффектов</span>
+          <input id="setting-sfx-volume" type="range" min="0" max="1" step="0.05" value="0.6" />
+        </label>
+        <p class="settings-note">Настройки сохраняются на этом устройстве.</p>
+        <button id="btn-settings-close" class="btn btn-primary">ГОТОВО</button>
+      </div>
+    </div>
+
+    <div id="pause-overlay" class="overlay" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <h2 id="pause-title">ПАУЗА</h2>
+        <p class="modal-note">Галактика ждёт.</p>
+        <button id="btn-resume" class="btn btn-primary">ПРОДОЛЖИТЬ</button>
+        <button id="btn-pause-menu" class="btn btn-ghost">В ГЛАВНОЕ МЕНЮ</button>
+      </div>
+    </div>
+
+    <div id="gameover-overlay" class="overlay" hidden>
+      <div class="modal gameover-modal" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <h2 id="gameover-title" class="gameover-title">GAME OVER</h2>
+        <div class="result-grid">
+          <div><span>СЧЁТ</span><strong id="result-score">0</strong></div>
+          <div><span>РЕКОРД</span><strong id="result-highscore">0</strong></div>
+          <div><span>ЛИНИИ</span><strong id="result-lines">0</strong></div>
+          <div><span>УРОВЕНЬ</span><strong id="result-level">1</strong></div>
+        </div>
+        <p id="result-record" class="result-record" hidden>НОВЫЙ РЕКОРД!</p>
+        <button id="btn-restart" class="btn btn-primary">ИГРАТЬ СНОВА</button>
+        <button id="btn-gameover-menu" class="btn btn-ghost">В ГЛАВНОЕ МЕНЮ</button>
+      </div>
+    </div>
+
+    <div id="update-banner" class="update-banner" hidden>
+      <span>Доступна новая версия Cosmic Tetris.</span>
+      <button id="btn-update" class="btn btn-small">ОБНОВИТЬ</button>
+    </div>
+
+  </body>
+</html>
