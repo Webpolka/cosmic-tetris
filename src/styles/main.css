@@ -1305,7 +1305,8 @@ kbd {
   }
 }
 
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 860px),
+       (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
   .game-screen {
     padding-right: 172px;
     padding-left: 8px;
