@@ -8,9 +8,15 @@ import { TouchControls } from './input/touch.js';
 import { BoardRenderer, PreviewRenderer } from './render/renderer.js';
 import { SpaceBackground } from './render/background.js';
 import { loadSettings, saveSettings } from './storage/storage.js';
+import { setLanguage } from './i18n/i18n.js';
+import { initInstallPrompt } from './ui/install.js';
 import { UI } from './ui/ui.js';
 
 const settings = loadSettings();
+// Apply the saved language before anything renders user-facing text.
+setLanguage(settings.language);
+// Capture the Chromium install prompt before the UI wires its button.
+initInstallPrompt();
 const audio = new AudioManager(settings);
 
 let ui = null;
@@ -36,7 +42,7 @@ const nextRenderer = new PreviewRenderer(document.getElementById('next-canvas'))
 const holdRenderer = new PreviewRenderer(document.getElementById('hold-canvas'));
 
 const keyboard = new KeyboardInput(engine);
-const touch = new TouchControls(engine, boardCanvas, document.getElementById('touch-controls'));
+const touch = new TouchControls(engine, boardCanvas, document.getElementById('hold-btn'));
 
 let lastNext = undefined;
 let lastHold = undefined;
@@ -121,7 +127,6 @@ function frame(now) {
   if (!document.hidden) {
     engine.update(dt);
     keyboard.update(dt);
-    touch.update(dt);
 
     if (!ui.gameScreen.hidden) {
       boardRenderer.draw(now);

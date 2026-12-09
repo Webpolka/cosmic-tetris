@@ -1,4 +1,20 @@
 import { formatScore } from '../storage/storage.js';
+import {
+  applyTranslations,
+  clearLabelText,
+  getLanguage,
+  getLocale,
+  onLanguageChange,
+  setLanguage,
+  t,
+} from '../i18n/i18n.js';
+import {
+  isFullscreen,
+  isFullscreenSupported,
+  onFullscreenChange,
+  toggleFullscreen,
+} from './fullscreen.js';
+import { getInstallState, onInstallStateChange, promptInstall } from './install.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -21,6 +37,7 @@ export class UI {
     this.toastLayer = $('toast-layer');
     this.comboBadge = $('combo-badge');
     this.updateCallback = null;
+    this.settingsOrigin = null;
 
     this.hud = {
       score: $('hud-score'),
@@ -34,6 +51,12 @@ export class UI {
     this.toasts = [];
     this.bind();
     this.applySettingsToInputs();
+    this.syncLanguageButtons();
+    this.syncFullscreen();
+    this.syncInstallButton();
+    onLanguageChange(() => this.handleLanguageChange());
+    onFullscreenChange(() => this.syncFullscreen());
+    onInstallStateChange(() => this.syncInstallButton());
   }
 
   bind() {
@@ -44,15 +67,12 @@ export class UI {
       this.onStart();
     });
 
-    $('btn-settings').addEventListener('click', () => {
-      this.audio.unlock();
-      this.audio.playSfx('ui');
-      this.openOverlay('settings');
-    });
+    $('btn-settings').addEventListener('click', () => this.openSettings());
+    $('btn-game-settings').addEventListener('click', () => this.openSettings());
 
     $('btn-settings-close').addEventListener('click', () => {
       this.audio.playSfx('ui');
-      this.closeOverlay(this.settingsOverlay);
+      this.closeSettings();
     });
 
     $('btn-menu-music').addEventListener('click', () => {
@@ -127,13 +147,28 @@ export class UI {
       this.audio.playSfx('softdrop');
     });
 
+    $('setting-fullscreen-toggle').addEventListener('click', () => this.toggleFullscreen());
+    $('btn-fullscreen').addEventListener('click', () => this.toggleFullscreen());
+    $('setting-install').addEventListener('click', () => this.handleInstallClick());
+
+    document.querySelectorAll('[data-lang]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this.audio.unlock();
+        this.applyLanguage(button.dataset.lang);
+        this.audio.playSfx('ui');
+      });
+    });
+
     $('btn-update').addEventListener('click', () => {
       if (this.updateCallback) this.updateCallback();
     });
 
     window.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (!this.settingsOverlay.hidden) this.closeOverlay(this.settingsOverlay);
+      if (!this.settingsOverlay.hidden) {
+        event.preventDefault();
+        this.closeSettings();
+      }
     });
   }
 
@@ -148,23 +183,147 @@ export class UI {
   updateSwitch(button, enabled) {
     button.setAttribute('aria-checked', String(enabled));
     button.classList.toggle('is-on', enabled);
-    button.textContent = enabled ? 'ВКЛ' : 'ВЫКЛ';
+    button.textContent = enabled ? t('switch.on') : t('switch.off');
+  }
+
+  applyLanguage(language) {
+    if (!language) return;
+    this.settings.language = language;
+    setLanguage(language);
+    this.onChange();
+  }
+
+  syncLanguageButtons() {
+    const current = getLanguage();
+    document.querySelectorAll('[data-lang]').forEach((button) => {
+      const active = button.dataset.lang === current;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  async handleInstallClick() {
+    this.audio.unlock();
+    const state = getInstallState();
+    if (state.installed) return;
+    if (state.canPrompt) {
+      const outcome = await promptInstall();
+      if (outcome === 'accepted') {
+        this.audio.playSfx('ui');
+        this.hideInstallHelp();
+        this.syncInstallButton();
+        return;
+      }
+      if (outcome === 'unavailable' || outcome === 'dismissed') {
+        // The system dialog was closed or refused: the deferred prompt is
+        // consumed now, so show the manual instructions instead of doing
+        // nothing.
+        this.showInstallHelp(state.ios);
+      }
+      this.syncInstallButton();
+      return;
+    }
+    // No native prompt (Safari, or already dismissed): show instructions
+    // instead of an error.
+    this.showInstallHelp(state.ios);
+  }
+
+  showInstallHelp(ios) {
+    const help = $('install-help');
+    const title = $('install-help-title');
+    title.textContent = t(ios ? 'settings.installIosTitle' : 'settings.installManual');
+    help.hidden = false;
+    this.audio.playSfx('ui');
+  }
+
+  hideInstallHelp() {
+    $('install-help').hidden = true;
+  }
+
+  syncInstallButton() {
+    const button = $('setting-install');
+    const label = $('setting-install-label');
+    const state = getInstallState();
+    label.textContent = t(state.installed ? 'settings.installInstalled' : 'settings.install');
+    button.disabled = state.installed;
+    button.classList.toggle('is-installed', state.installed);
+    button.setAttribute('aria-disabled', String(state.installed));
+    if (state.installed) this.hideInstallHelp();
+  }
+
+  handleLanguageChange() {
+    this.syncLanguageButtons();
+    this.syncInstallButton();
+    this.updateMusicButtons();
+    this.updateSwitch($('setting-music-toggle'), this.settings.musicEnabled);
+    this.updateSwitch($('setting-sfx-toggle'), this.settings.sfxEnabled);
+    this.syncFullscreen();
+    this.lastHud = {};
+    $('menu-high-score').textContent = formatScore(this.engine.highScore, getLocale());
+    if (!this.gameScreen.hidden) this.syncHud();
   }
 
   updateMusicButtons() {
     const enabled = this.settings.musicEnabled;
     this.updateSwitch($('setting-music-toggle'), enabled);
     const menuButton = $('btn-menu-music');
-    menuButton.textContent = enabled ? 'МУЗЫКА: ВКЛ' : 'МУЗЫКА: ВЫКЛ';
+    menuButton.textContent = enabled ? t('menu.musicOn') : t('menu.musicOff');
     menuButton.setAttribute('aria-pressed', String(enabled));
     menuButton.classList.toggle('is-off', !enabled);
+  }
+
+  async toggleFullscreen() {
+    this.audio.unlock();
+    this.audio.playSfx('ui');
+    await toggleFullscreen();
+    this.syncFullscreen();
+  }
+
+  syncFullscreen() {
+    const active = isFullscreen();
+    const supported = isFullscreenSupported();
+    const toggle = $('setting-fullscreen-toggle');
+    const button = $('btn-fullscreen');
+    toggle.disabled = !supported;
+    toggle.classList.toggle('is-disabled', !supported);
+    toggle.setAttribute('aria-checked', String(active));
+    toggle.classList.toggle('is-on', active);
+    toggle.textContent = supported ? (active ? t('switch.on') : t('switch.off')) : '—';
+    button.disabled = !supported;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+
+  openSettings() {
+    this.audio.unlock();
+    this.audio.playSfx('ui');
+    this.settingsOrigin = this.gameScreen.hidden ? 'menu' : 'game';
+    if (this.settingsOrigin === 'game' && this.engine.state === 'playing') {
+      this.engine.pause();
+      // The pause overlay is not wanted on top of the settings dialog.
+      this.closeOverlay(this.pauseOverlay);
+    }
+    this.openOverlay('settings');
+    this.syncFullscreen();
+  }
+
+  closeSettings() {
+    this.settingsOverlay.hidden = true;
+    const wasInGame = this.settingsOrigin === 'game';
+    this.settingsOrigin = null;
+    if (wasInGame && this.engine.state === 'paused') {
+      // Back to the game, but explicitly still paused.
+      this.openOverlay('pause');
+    }
   }
 
   showMenu() {
     this.menuScreen.hidden = false;
     this.gameScreen.hidden = true;
-    $('menu-high-score').textContent = formatScore(this.engine.highScore);
+    $('menu-high-score').textContent = formatScore(this.engine.highScore, getLocale());
     this.closeOverlays();
+    this.settingsOrigin = null;
+    $('lang-switch-menu').hidden = false;
   }
 
   showGame() {
@@ -191,13 +350,15 @@ export class UI {
 
   showUpdateBanner(callback) {
     this.updateCallback = callback;
+    applyTranslations(this.updateBanner);
     this.updateBanner.hidden = false;
   }
 
   syncHud() {
     const engine = this.engine;
-    const score = formatScore(engine.score);
-    const high = formatScore(engine.highScore);
+    const locale = getLocale();
+    const score = formatScore(engine.score, locale);
+    const high = formatScore(engine.highScore, locale);
     const level = String(engine.level);
     const lines = String(engine.lines);
 
@@ -226,7 +387,7 @@ export class UI {
 
     const showCombo = engine.combo >= 2 && engine.state === 'playing';
     if (showCombo) {
-      const label = `×${engine.combo} COMBO`;
+      const label = t('combo', { n: engine.combo });
       if (this.comboBadge.textContent !== label) this.comboBadge.textContent = label;
       this.comboBadge.hidden = false;
     } else {
@@ -236,9 +397,6 @@ export class UI {
 
   handleEvent(event) {
     switch (event.type) {
-      case 'move':
-        this.audio.playSfx('move');
-        break;
       case 'rotate':
         this.audio.playSfx('rotate');
         break;
@@ -258,16 +416,26 @@ export class UI {
         if (event.tspin) this.audio.playSfx('tspin');
         else if (event.lines === 4) this.audio.playSfx('tetris');
         else this.audio.playSfx('clear');
-        this.showToast(event.label, event.points, event.lines >= 4 || event.tspin ? 'major' : 'normal');
+        const label = clearLabelText({
+          lines: event.lines,
+          tspin: event.tspin,
+          perfect: event.perfect,
+          b2b: event.b2b,
+        });
+        this.showToast(label, event.points, event.lines >= 4 || event.tspin ? 'major' : 'normal');
         break;
       }
       case 'tspin':
         this.audio.playSfx('tspin');
-        this.showToast(event.label, event.points, 'major');
+        this.showToast(
+          clearLabelText({ lines: 0, tspin: event.tspin }),
+          event.points,
+          'major',
+        );
         break;
       case 'levelup':
         this.audio.playSfx('levelup');
-        this.showToast(`УРОВЕНЬ ${event.level}`, null, 'level');
+        this.showToast(t('toast.level', { level: event.level }), null, 'level');
         break;
       case 'pause':
         this.audio.playSfx('pause');
@@ -279,17 +447,18 @@ export class UI {
         break;
       case 'start':
         this.closeOverlays();
+        this.settingsOrigin = null;
         this.comboBadge.hidden = true;
         break;
       case 'gameover':
         this.audio.playSfx('gameover');
         this.closeOverlay(this.pauseOverlay);
-        $('result-score').textContent = formatScore(event.score);
-        $('result-highscore').textContent = formatScore(event.highScore);
+        $('result-score').textContent = formatScore(event.score, getLocale());
+        $('result-highscore').textContent = formatScore(event.highScore, getLocale());
         $('result-lines').textContent = String(event.lines);
         $('result-level').textContent = String(event.level);
         $('result-record').hidden = !(event.score > 0 && event.score >= event.highScore);
-        $('menu-high-score').textContent = formatScore(event.highScore);
+        $('menu-high-score').textContent = formatScore(event.highScore, getLocale());
         this.openOverlay('gameover');
         this.comboBadge.hidden = true;
         break;
@@ -309,7 +478,7 @@ export class UI {
     if (points) {
       const score = document.createElement('span');
       score.className = 'toast-points';
-      score.textContent = `+${formatScore(points)}`;
+      score.textContent = `+${formatScore(points, getLocale())}`;
       toast.appendChild(score);
     }
     this.toastLayer.appendChild(toast);

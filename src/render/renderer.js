@@ -198,10 +198,10 @@ export class BoardRenderer {
       const py = this.offsetY + (viewY + (ghostY - piece.y)) * size;
       const inset = Math.max(2, size * 0.12);
       roundRect(ctx, px + inset, py + inset, size - inset * 2, size - inset * 2, size * 0.14);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
       ctx.fill();
       ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 0.32;
       ctx.lineWidth = Math.max(1.5, size * 0.06);
       ctx.stroke();
       ctx.globalAlpha = 1;

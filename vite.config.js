@@ -1,32 +1,5 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const rootDir = path.dirname(fileURLToPath(import.meta.url));
-const musicDir = path.join(rootDir, 'assets/ogg');
-
-/**
- * Exposes the contents of assets/ogg as a virtual module so the playlist
- * always matches the files that actually ship with the game.
- */
-function musicPlaylistPlugin() {
-  const virtualId = 'virtual:music-playlist';
-  return {
-    name: 'cosmic-music-playlist',
-    resolveId(id) {
-      return id === virtualId ? `\0${virtualId}` : null;
-    },
-    load(id) {
-      if (id !== `\0${virtualId}`) return null;
-      const tracks = fs.existsSync(musicDir)
-        ? fs.readdirSync(musicDir).filter((file) => file.toLowerCase().endsWith('.ogg')).sort()
-        : [];
-      return `export default ${JSON.stringify(tracks)};`;
-    },
-  };
-}
 
 // `npm run build` targets the site root ("/") which works on any normal hosting.
 // For GitHub Pages project sites run: BASE_PATH=/<repo-name>/ npm run build
@@ -35,8 +8,9 @@ const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
   base,
-  // assets/ is the public directory: ogg/, icons/ and images/ are copied to the
+  // assets/ is the public directory: icons/ and images/ are copied to the
   // build root exactly as provided, so they stay byte-for-byte untouched.
+  // Music is streamed from a CDN and is not part of the bundle.
   publicDir: 'assets',
   build: {
     outDir: 'docs',
@@ -45,7 +19,6 @@ export default defineConfig({
     target: 'es2020',
   },
   plugins: [
-    musicPlaylistPlugin(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -54,10 +27,9 @@ export default defineConfig({
         'icons/favicon-32x32.png',
         'icons/favicon-16x16.png',
         'icons/apple-touch-icon.png',
-        'icons/site.webmanifest',
-        // Offline music: precached explicitly so all tracks are available
-        // without a network connection after the first visit.
-        'ogg/*.ogg',
+        'icons/android-chrome-192x192.png',
+        'icons/android-chrome-512x512.png',
+        'icons/maskable-512x512.png',
       ],
       manifest: {
         name: 'Cosmic Tetris',
@@ -87,6 +59,12 @@ export default defineConfig({
             purpose: 'any',
           },
           {
+            src: 'icons/maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
             src: 'icons/apple-touch-icon.png',
             sizes: '180x180',
             type: 'image/png',
@@ -94,7 +72,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,ogg,webmanifest,json}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,webmanifest,json}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

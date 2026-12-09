@@ -56,7 +56,10 @@ export class TetrisEngine {
   }
 
   emit(type, payload = {}) {
-    this.onEvent({ type, ...payload });
+    // `type` is the event name. Payloads may describe a piece type, so it must
+    // never overwrite the event name itself.
+    const { type: pieceType, ...rest } = payload || {};
+    this.onEvent({ type, pieceType, ...rest });
   }
 
   start() {

@@ -8,16 +8,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Cosmic Tetris" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/x-icon" href="icons/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#050714" />
-    <meta name="description" content="Cosmic Tetris — космический Тетрис с классической механикой, SRS, HOLD, NEXT и атмосферной музыкой." />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Cosmic Tetris" />
     <title>Cosmic Tetris</title>
   </head>
   <body>
@@ -25,35 +20,41 @@
 
     <div id="app">
       <section id="menu-screen" class="screen menu-screen">
+        <div id="lang-switch-menu" class="lang-switch menu-lang" role="group" data-i18n-aria="aria.language">
+          <button type="button" class="lang-btn" data-lang="ru">RU</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+
         <div class="menu-content">
-                      <img
-            class="game-logo"
-            src="images/alyona-logo.png"
-            alt="Alyona Games"
-            width="1024"
-            height="683"
+          <img
+            class="hero-art"
+            src="images/tetromino-hero.png"
+            alt=""
+            width="1200"
+            height="648"
+            decoding="async"
           />
           <div class="title-block">
             <h1>COSMIC <span>TETRIS</span></h1>
-            <p class="tagline">Классика в глубоком космосе</p>
+            <p class="tagline" data-i18n="menu.tagline">Классика в глубоком космосе</p>
           </div>
 
           <div class="best-score">
-            <span>ЛУЧШИЙ РЕЗУЛЬТАТ</span>
+            <span data-i18n="menu.best">ЛУЧШИЙ РЕЗУЛЬТАТ</span>
             <strong id="menu-high-score">0</strong>
           </div>
 
           <div class="menu-actions">
-            <button id="btn-start" class="btn btn-primary">ИГРАТЬ</button>
+            <button id="btn-start" class="btn btn-primary" data-i18n="menu.play">ИГРАТЬ</button>
             <div class="menu-row">
-              <button id="btn-settings" class="btn btn-ghost">НАСТРОЙКИ</button>
+              <button id="btn-settings" class="btn btn-ghost" data-i18n="menu.settings">НАСТРОЙКИ</button>
               <button id="btn-menu-music" class="btn btn-ghost" aria-pressed="true">
                 МУЗЫКА: ВКЛ
               </button>
             </div>
           </div>
 
-          <p class="keyboard-hint">
+          <p class="keyboard-hint" data-i18n="menu.hint">
             ← → движение · ↑ вращение · Пробел — сброс · C — HOLD · P — пауза
           </p>
         </div>
@@ -62,86 +63,102 @@
       <section id="game-screen" class="screen game-screen" hidden>
         <header class="game-topbar">
           <div class="brand-mini" aria-hidden="true">COSMIC <span>TETRIS</span></div>
-          <div class="hud-stats">
-            <div class="hud-stat">
-              <span class="label">СЧЁТ</span>
-              <strong id="hud-score">0</strong>
-            </div>
-            <div class="hud-stat">
-              <span class="label">РЕКОРД</span>
-              <strong id="hud-highscore">0</strong>
-            </div>
-            <div class="hud-stat">
-              <span class="label">УРОВЕНЬ</span>
-              <strong id="hud-level">1</strong>
-            </div>
-            <div class="hud-stat">
-              <span class="label">ЛИНИИ</span>
-              <strong id="hud-lines">0</strong>
+          <div class="hud-card">
+            <div class="hud-stats">
+              <div class="hud-stat">
+                <span class="label" data-i18n="hud.score">СЧЁТ</span>
+                <strong id="hud-score">0</strong>
+              </div>
+              <div class="hud-stat">
+                <span class="label" data-i18n="hud.highscore">РЕКОРД</span>
+                <strong id="hud-highscore">0</strong>
+              </div>
+              <div class="hud-stat">
+                <span class="label" data-i18n="hud.level">УРОВЕНЬ</span>
+                <strong id="hud-level">1</strong>
+              </div>
+              <div class="hud-stat">
+                <span class="label" data-i18n="hud.lines">ЛИНИИ</span>
+                <strong id="hud-lines">0</strong>
+              </div>
             </div>
           </div>
-          <button id="btn-pause" class="icon-btn" aria-label="Пауза">
-            <span class="pause-icon">❚❚</span>
-          </button>
+          <div class="topbar-actions">
+            <button id="btn-pause" class="icon-btn" data-i18n-aria="aria.pause">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button
+              id="btn-game-settings"
+              class="icon-btn"
+              data-i18n-aria="aria.settings"
+              data-i18n-title="settings.title"
+            >
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.85" />
+              </svg>
+            </button>
+            <button
+              id="btn-fullscreen"
+              class="icon-btn"
+              data-i18n-aria="aria.fullscreen"
+              data-i18n-title="aria.fullscreen"
+            >
+              <svg class="icon-svg fs-expand" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <svg class="icon-svg fs-compress" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         <div class="game-body">
           <aside class="side-panel side-left">
             <section class="panel hold-panel">
               <header><span>HOLD</span><kbd>C</kbd></header>
-              <canvas id="hold-canvas" aria-label="Удерживаемая фигура"></canvas>
+              <canvas id="hold-canvas" data-i18n-aria="aria.hold"></canvas>
             </section>
-            <div class="key-hints" aria-hidden="true">
-              <p><kbd>←</kbd><kbd>→</kbd> движение</p>
-              <p><kbd>↓</kbd> мягкое падение</p>
-              <p><kbd>↑</kbd> вращение</p>
-              <p><kbd>Space</kbd> хард-дроп</p>
-              <p><kbd>P</kbd> пауза</p>
-            </div>
           </aside>
 
           <div class="board-area">
             <div class="board-frame" id="board-frame">
-              <canvas id="board-canvas" aria-label="Игровое поле"></canvas>
+              <canvas id="board-canvas" data-i18n-aria="aria.board"></canvas>
               <div id="combo-badge" class="combo-badge" hidden></div>
+            </div>
+
+            <div class="key-hints-bar" aria-hidden="true">
+              <span><kbd>←</kbd><kbd>→</kbd><span data-i18n="hints.move">движение</span></span>
+              <span><kbd>↓</kbd><span data-i18n="hints.softDrop">мягкое падение</span></span>
+              <span><kbd>↑</kbd><span data-i18n="hints.rotate">вращение</span></span>
+              <span><kbd>Space</kbd><span data-i18n="hints.hardDrop">хард-дроп</span></span>
+              <span><kbd>P</kbd><span data-i18n="hints.pause">пауза</span></span>
             </div>
           </div>
 
           <aside class="side-panel side-right">
             <section class="panel next-panel">
               <header><span>NEXT</span></header>
-              <canvas id="next-canvas" aria-label="Следующая фигура"></canvas>
+              <canvas id="next-canvas" data-i18n-aria="aria.next"></canvas>
             </section>
-            <div class="level-track" title="До следующего уровня">
-              <div class="level-track-label">УРОВЕНЬ <span id="level-text">1</span></div>
+            <div class="level-track" data-i18n-title="level.progress">
+              <div class="level-track-label">
+                <span data-i18n="hud.level">УРОВЕНЬ</span>
+                <strong id="level-text">1</strong>
+              </div>
               <div class="level-track-bar"><span id="level-progress"></span></div>
             </div>
           </aside>
         </div>
 
-        <div class="touch-controls" id="touch-controls" aria-label="Сенсорное управление">
-          <div class="touch-pad">
-            <button type="button" data-action="hold" class="touch-btn">
-              <span class="touch-icon">⇄</span><span class="touch-label">HOLD</span>
-            </button>
-            <button type="button" data-action="rotateCW" class="touch-btn">
-              <span class="touch-icon">↻</span><span class="touch-label">ПОВОРОТ</span>
-            </button>
-            <button type="button" data-action="hardDrop" class="touch-btn">
-              <span class="touch-icon">⤓</span><span class="touch-label">СБРОС</span>
-            </button>
-          </div>
-          <div class="touch-pad">
-            <button type="button" data-action="left" class="touch-btn">
-              <span class="touch-icon">◀</span>
-            </button>
-            <button type="button" data-action="down" class="touch-btn">
-              <span class="touch-icon">▼</span>
-            </button>
-            <button type="button" data-action="right" class="touch-btn">
-              <span class="touch-icon">▶</span>
-            </button>
-          </div>
+        <div class="mobile-hold" id="mobile-hold">
+          <button type="button" id="hold-btn" class="hold-btn" data-i18n-aria="aria.holdButton">
+            <span class="hold-btn-icon" aria-hidden="true">⇄</span>
+            <span class="hold-btn-label" data-i18n="touch.hold">HOLD</span>
+          </button>
         </div>
       </section>
     </div>
@@ -150,55 +167,106 @@
 
     <div id="settings-overlay" class="overlay" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-        <h2 id="settings-title">НАСТРОЙКИ</h2>
+        <h2 id="settings-title" data-i18n="settings.title">НАСТРОЙКИ</h2>
         <div class="setting-row">
-          <span>Музыка</span>
+          <span data-i18n="settings.music">Музыка</span>
           <button id="setting-music-toggle" class="switch" role="switch" aria-checked="true">ВКЛ</button>
         </div>
         <label class="slider-row">
-          <span>Громкость музыки</span>
+          <span data-i18n="settings.musicVolume">Громкость музыки</span>
           <input id="setting-music-volume" type="range" min="0" max="1" step="0.05" value="0.5" />
         </label>
         <div class="setting-row">
-          <span>Звуковые эффекты</span>
+          <span data-i18n="settings.sfx">Звуковые эффекты</span>
           <button id="setting-sfx-toggle" class="switch" role="switch" aria-checked="true">ВКЛ</button>
         </div>
         <label class="slider-row">
-          <span>Громкость эффектов</span>
+          <span data-i18n="settings.sfxVolume">Громкость эффектов</span>
           <input id="setting-sfx-volume" type="range" min="0" max="1" step="0.05" value="0.6" />
         </label>
-        <p class="settings-note">Настройки сохраняются на этом устройстве.</p>
-        <button id="btn-settings-close" class="btn btn-primary">ГОТОВО</button>
+        <div class="setting-row">
+          <span data-i18n="settings.fullscreen">Полноэкранный режим</span>
+          <button id="setting-fullscreen-toggle" class="switch" role="switch" aria-checked="false">ВЫКЛ</button>
+        </div>
+        <div class="setting-row">
+          <span data-i18n="settings.language">Язык</span>
+          <div id="lang-switch-settings" class="lang-switch lang-switch-inline" role="group" data-i18n-aria="aria.language">
+            <button type="button" class="lang-btn" data-lang="ru">RU</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+        </div>
+        <div class="setting-row setting-row-install">
+          <span data-i18n="settings.install">Установить приложение</span>
+          <button id="setting-install" class="btn btn-primary btn-install" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M12 3v10.5M8.3 10.2 12 13.9l3.7-3.7M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span id="setting-install-label" data-i18n="settings.install">Установить приложение</span>
+          </button>
+        </div>
+        <div id="install-help" class="install-help" hidden>
+          <h3 id="install-help-title" data-i18n="settings.installIosTitle">Как установить на iPhone или iPad</h3>
+          <ol class="install-steps">
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 15.5V4M8.8 6.8 12 3.6l3.2 3.2M6 10.5V18a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span data-i18n="settings.installStep1">Нажмите «Поделиться» в Safari</span>
+            </li>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" />
+                <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.85" />
+              </svg>
+              <span data-i18n="settings.installStep2">Выберите «На экран Домой»</span>
+            </li>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span data-i18n="settings.installStep3">Нажмите «Добавить»</span>
+            </li>
+          </ol>
+        </div>
+        <p class="settings-note" data-i18n="settings.note">Настройки сохраняются на этом устройстве.</p>
+        <button id="btn-settings-close" class="btn btn-primary" data-i18n="settings.done">ГОТОВО</button>
       </div>
     </div>
 
     <div id="pause-overlay" class="overlay" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-        <h2 id="pause-title">ПАУЗА</h2>
-        <p class="modal-note">Галактика ждёт.</p>
-        <button id="btn-resume" class="btn btn-primary">ПРОДОЛЖИТЬ</button>
-        <button id="btn-pause-menu" class="btn btn-ghost">В ГЛАВНОЕ МЕНЮ</button>
+        <h2 id="pause-title" data-i18n="pause.title">ПАУЗА</h2>
+        <p class="modal-note" data-i18n="pause.note">Галактика ждёт.</p>
+        <button id="btn-resume" class="btn btn-primary" data-i18n="pause.resume">ПРОДОЛЖИТЬ</button>
+        <button id="btn-pause-menu" class="btn btn-ghost" data-i18n="pause.menu">В ГЛАВНОЕ МЕНЮ</button>
       </div>
     </div>
 
     <div id="gameover-overlay" class="overlay" hidden>
       <div class="modal gameover-modal" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
-        <h2 id="gameover-title" class="gameover-title">GAME OVER</h2>
+        <h2 id="gameover-title" class="gameover-title" data-i18n="gameover.title">GAME OVER</h2>
         <div class="result-grid">
-          <div><span>СЧЁТ</span><strong id="result-score">0</strong></div>
-          <div><span>РЕКОРД</span><strong id="result-highscore">0</strong></div>
-          <div><span>ЛИНИИ</span><strong id="result-lines">0</strong></div>
-          <div><span>УРОВЕНЬ</span><strong id="result-level">1</strong></div>
+          <div><span data-i18n="result.score">СЧЁТ</span><strong id="result-score">0</strong></div>
+          <div><span data-i18n="result.highscore">РЕКОРД</span><strong id="result-highscore">0</strong></div>
+          <div><span data-i18n="result.lines">ЛИНИИ</span><strong id="result-lines">0</strong></div>
+          <div><span data-i18n="result.level">УРОВЕНЬ</span><strong id="result-level">1</strong></div>
         </div>
-        <p id="result-record" class="result-record" hidden>НОВЫЙ РЕКОРД!</p>
-        <button id="btn-restart" class="btn btn-primary">ИГРАТЬ СНОВА</button>
-        <button id="btn-gameover-menu" class="btn btn-ghost">В ГЛАВНОЕ МЕНЮ</button>
+        <p id="result-record" class="result-record" data-i18n="result.record" hidden>НОВЫЙ РЕКОРД!</p>
+        <button id="btn-restart" class="btn btn-primary" data-i18n="gameover.again">ИГРАТЬ СНОВА</button>
+        <button id="btn-gameover-menu" class="btn btn-ghost" data-i18n="gameover.menu">В ГЛАВНОЕ МЕНЮ</button>
       </div>
     </div>
 
     <div id="update-banner" class="update-banner" hidden>
-      <span>Доступна новая версия Cosmic Tetris.</span>
-      <button id="btn-update" class="btn btn-small">ОБНОВИТЬ</button>
+      <span data-i18n="update.text">Доступна новая версия Cosmic Tetris.</span>
+      <button id="btn-update" class="btn btn-small" data-i18n="update.button">ОБНОВИТЬ</button>
     </div>
 
     <script type="module" src="/src/main.js"></script>

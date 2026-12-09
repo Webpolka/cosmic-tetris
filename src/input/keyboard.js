@@ -23,6 +23,12 @@ function isTextInput(target) {
   return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
 }
 
+/** The settings dialog is modal: game keys must not reach the engine. */
+function isSettingsDialogOpen() {
+  const overlay = document.getElementById('settings-overlay');
+  return Boolean(overlay) && !overlay.hidden;
+}
+
 export class KeyboardInput {
   constructor(engine) {
     this.engine = engine;
@@ -63,6 +69,7 @@ export class KeyboardInput {
 
   onKeyDown(event) {
     if (isTextInput(event.target)) return;
+    if (isSettingsDialogOpen()) return;
     const action = KEY_ACTIONS[event.code];
     if (!action) return;
 

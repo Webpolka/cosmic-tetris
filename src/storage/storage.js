@@ -1,6 +1,9 @@
+import { normalizeLanguage } from '../i18n/i18n.js';
+
 const STORAGE_KEY = 'cosmic-tetris:v1';
 
 export const DEFAULT_SETTINGS = {
+  language: 'ru',
   musicEnabled: true,
   musicVolume: 0.55,
   sfxEnabled: true,
@@ -26,6 +29,7 @@ export function loadSettings() {
       ...parsed,
       musicVolume: clampVolume(parsed.musicVolume ?? DEFAULT_SETTINGS.musicVolume),
       sfxVolume: clampVolume(parsed.sfxVolume ?? DEFAULT_SETTINGS.sfxVolume),
+      language: normalizeLanguage(parsed.language),
       highScore: Number(parsed.highScore) || 0,
       lastLevel: Math.max(1, Number(parsed.lastLevel) || 1),
       bestLines: Math.max(0, Number(parsed.bestLines) || 0),
@@ -44,6 +48,6 @@ export function saveSettings(settings) {
   }
 }
 
-export function formatScore(value) {
-  return Math.max(0, Math.floor(Number(value) || 0)).toLocaleString('ru-RU');
+export function formatScore(value, locale = 'ru-RU') {
+  return Math.max(0, Math.floor(Number(value) || 0)).toLocaleString(locale);
 }
