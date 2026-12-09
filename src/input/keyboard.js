@@ -64,7 +64,7 @@ export class KeyboardInput {
     this.softDropDown = false;
     this.dasTimer = 0;
     this.arrTimer = 0;
-    this.engine.setSoftDrop(false);
+    this.engine.setSoftDrop(false, 'keyboard');
   }
 
   onKeyDown(event) {
@@ -92,7 +92,7 @@ export class KeyboardInput {
         break;
       case 'down':
         this.softDropDown = true;
-        this.engine.setSoftDrop(true);
+        this.engine.setSoftDrop(true, 'keyboard');
         break;
       case 'rotateCW':
         this.engine.rotateCW();
@@ -132,7 +132,7 @@ export class KeyboardInput {
       if (this.direction === 1) this.releaseDirection();
     } else if (action === 'down') {
       this.softDropDown = false;
-      this.engine.setSoftDrop(false);
+      this.engine.setSoftDrop(false, 'keyboard');
     }
   }
 

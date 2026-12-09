@@ -19,11 +19,13 @@ import { getInstallState, onInstallStateChange, promptInstall } from './install.
 const $ = (id) => document.getElementById(id);
 
 export class UI {
-  constructor({ engine, audio, settings, onChange, onStart, onMenu, onRestart }) {
+  constructor({ engine, audio, settings, onChange, onControlModeChange, mouseControls, onStart, onMenu, onRestart }) {
     this.engine = engine;
     this.audio = audio;
     this.settings = settings;
     this.onChange = onChange;
+    this.onControlModeChange = onControlModeChange || (() => {});
+    this.mouseControls = mouseControls || null;
     this.onStart = onStart;
     this.onMenu = onMenu;
     this.onRestart = onRestart;
@@ -297,6 +299,7 @@ export class UI {
   openSettings() {
     this.audio.unlock();
     this.audio.playSfx('ui');
+    if (this.mouseControls) this.mouseControls.reset();
     this.settingsOrigin = this.gameScreen.hidden ? 'menu' : 'game';
     if (this.settingsOrigin === 'game' && this.engine.state === 'playing') {
       this.engine.pause();

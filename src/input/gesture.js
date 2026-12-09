@@ -12,6 +12,7 @@ const DEFAULTS = Object.freeze({
   holdDistance: 28,
   hardDropDistance: 58,
   hardDropVelocity: 0.45,
+  hardDropEnabled: true,
   hardDropMaxDuration: 360,
   softDropDistance: 16,
   tapMaxMove: 10,
@@ -57,6 +58,7 @@ export class GestureRecognizer {
       holdTriggered: false,
       hardDropTriggered: false,
       softDropTriggered: false,
+      softDropActivatedAt: null,
       totalMove: 0,
       samples: [{ x, y, time }],
       startedAt: time,
@@ -114,9 +116,11 @@ export class GestureRecognizer {
     if (totalDy > this.options.softDropDistance && !gesture.holdTriggered) {
       if (!this._softDropActive) {
         this._softDropActive = true;
+        gesture.softDropActivatedAt = time;
         this.handlers.softDrop(true);
       }
     } else if (totalDy <= this.options.softDropDistance && this._softDropActive) {
+      gesture.softDropActivatedAt = null;
       this._softDropActive = false;
       this.handlers.softDrop(false);
     }
@@ -134,11 +138,14 @@ export class GestureRecognizer {
     const velocity = this._recentVelocity();
     const duration = time - gesture.startedAt;
     if (
+      this.options.hardDropEnabled &&
       !gesture.hardDropTriggered &&
       !gesture.holdTriggered &&
       totalDy >= this.options.hardDropDistance &&
       velocity >= this.options.hardDropVelocity &&
-      duration <= this.options.hardDropMaxDuration
+      duration <= this.options.hardDropMaxDuration &&
+      gesture.softDropActivatedAt !== null &&
+      time - gesture.softDropActivatedAt <= 100
     ) {
       gesture.hardDropTriggered = true;
       this._softDropActive = false;
@@ -163,10 +170,15 @@ export class GestureRecognizer {
     }
 
     // If a slow downward swipe never reached the Hard Drop threshold, finish
-    // with one final evaluation at release.
+    // with one final evaluation at release. Mouse control disables this path
+    // entirely; it may only run for inputs that explicitly allow Hard Drop.
     if (
+      this.options.hardDropEnabled &&
       !gesture.hardDropTriggered &&
       !gesture.holdTriggered &&
+      !this._softDropActive &&
+      gesture.softDropActivatedAt !== null &&
+      time - gesture.softDropActivatedAt <= 100 &&
       gesture.axis === 'y' &&
       totalDy >= this.options.hardDropDistance &&
       this._recentVelocity() >= this.options.hardDropVelocity * 0.8 &&

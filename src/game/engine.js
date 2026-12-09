@@ -43,6 +43,7 @@ export class TetrisEngine {
     this.dropTimer = 0;
     this.lockTimer = 0;
     this.lockResets = 0;
+    this.softDropSources = new Set();
     this.softDrop = false;
     this.lastActionWasRotation = false;
     this.clearRows = [];
@@ -74,6 +75,8 @@ export class TetrisEngine {
   stop() {
     this.state = 'idle';
     this.phase = 'falling';
+    this.softDropSources = this.softDropSources || new Set();
+    this.softDropSources.clear();
     this.softDrop = false;
     this.current = null;
     this.clearRows = [];
@@ -218,8 +221,31 @@ export class TetrisEngine {
     return this.rotate(-1);
   }
 
-  setSoftDrop(active) {
-    this.softDrop = Boolean(active) && this.state === 'playing';
+  /**
+   * Soft Drop may be requested by several independent input sources at once
+   * (keyboard, mouse, touch). Acceleration stays active while at least one
+   * source is still held, so releasing one device does not cancel another.
+   */
+  setSoftDrop(active, source = 'default') {
+    if (!source) source = 'default';
+    const wasActive = this.softDrop;
+    if (active) {
+      if (this.state === 'playing') this.softDropSources.add(source);
+    } else {
+      this.softDropSources.delete(source);
+    }
+    if (this.state !== 'playing') {
+      this.softDropSources.clear();
+      this.softDrop = false;
+    } else {
+      this.softDrop = this.softDropSources.size > 0;
+      // A newly activated Soft Drop must start a fresh timing interval.
+      // Otherwise the timer accumulated under normal gravity is interpreted
+      // with the much shorter Soft Drop interval and causes an initial jump.
+      if (!wasActive && this.softDrop) {
+        this.dropTimer = 0;
+      }
+    }
   }
 
   hardDrop() {
@@ -342,6 +368,7 @@ export class TetrisEngine {
   pause() {
     if (this.state !== 'playing') return false;
     this.state = 'paused';
+    this.softDropSources.clear();
     this.softDrop = false;
     this.emit('pause');
     return true;
@@ -350,6 +377,7 @@ export class TetrisEngine {
   resume() {
     if (this.state !== 'paused') return false;
     this.state = 'playing';
+    this.softDrop = this.softDropSources.size > 0;
     this.emit('resume');
     return true;
   }
@@ -364,6 +392,7 @@ export class TetrisEngine {
     if (this.state === 'gameover') return;
     this.state = 'gameover';
     this.phase = 'idle';
+    this.softDropSources.clear();
     this.softDrop = false;
     this.current = null;
     this.clearRows = [];

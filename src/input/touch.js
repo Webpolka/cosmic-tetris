@@ -20,13 +20,13 @@ export class TouchControls {
         },
         softDrop: (active) => {
           if (this.engine.state === 'playing') {
-            this.engine.setSoftDrop(active);
+            this.engine.setSoftDrop(active, 'touch');
           } else {
-            this.engine.setSoftDrop(false);
+            this.engine.setSoftDrop(false, 'touch');
           }
         },
         hardDrop: () => {
-          if (this.engine.state === 'playing') this.engine.hardDrop();
+          // Mobile swipe-down intentionally never performs a Hard Drop.
         },
         hold: () => {
           if (this.engine.state === 'playing') this.engine.hold();
@@ -36,6 +36,7 @@ export class TouchControls {
         },
       },
       {
+        hardDropEnabled: false,
         getStepPx: () => {
           const width = this.boardCanvas?.clientWidth || 0;
           return Math.max(16, Math.min(26, width / 16));
@@ -150,13 +151,13 @@ export class TouchControls {
       if (this.activePointerId !== event.pointerId) return;
       this.recognizer.cancel();
       this.activePointerId = null;
-      this.engine.setSoftDrop(false);
+      this.engine.setSoftDrop(false, 'touch');
     }, { passive: false });
     canvas.addEventListener('lostpointercapture', (event) => {
       if (this.activePointerId !== event.pointerId) return;
       this.recognizer.cancel();
       this.activePointerId = null;
-      this.engine.setSoftDrop(false);
+      this.engine.setSoftDrop(false, 'touch');
     });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   }

@@ -213,9 +213,9 @@ describe('engine', () => {
     const engine = new TetrisEngine();
     engine.start();
     engine.setSoftDrop(true);
-    engine.update(40);
+    engine.update(35);
     expect(engine.score).toBe(1);
-    engine.update(40);
+    engine.update(35);
     expect(engine.score).toBe(2);
   });
 

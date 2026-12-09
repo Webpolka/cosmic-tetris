@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { AudioManager } from './audio/audio.js';
 import { TetrisEngine } from './game/engine.js';
 import { KeyboardInput } from './input/keyboard.js';
+import { MouseControls } from './input/mouse.js';
 import { TouchControls } from './input/touch.js';
 import { BoardRenderer, PreviewRenderer } from './render/renderer.js';
 import { SpaceBackground } from './render/background.js';
@@ -42,7 +43,11 @@ const nextRenderer = new PreviewRenderer(document.getElementById('next-canvas'))
 const holdRenderer = new PreviewRenderer(document.getElementById('hold-canvas'));
 
 const keyboard = new KeyboardInput(engine);
+const mouse = new MouseControls(engine, boardCanvas);
 const touch = new TouchControls(engine, boardCanvas, document.getElementById('hold-btn'));
+
+// KeyboardInput and MouseControls attach their own global listeners in their
+// constructors, so both input methods are available at the same time.
 
 let lastNext = undefined;
 let lastHold = undefined;
@@ -75,6 +80,7 @@ function startGame() {
   audio.unlock();
   audio.startMusic();
   keyboard.reset();
+  mouse.reset();
   touch.reset();
   ui.showGame();
   engine.start();
@@ -84,6 +90,7 @@ function startGame() {
 
 function goMenu() {
   keyboard.reset();
+  mouse.reset();
   touch.reset();
   persistProgress();
   ui.showMenu();
@@ -94,6 +101,7 @@ ui = new UI({
   audio,
   settings,
   onChange: () => saveSettings(settings),
+  mouseControls: mouse,
   onStart: startGame,
   onMenu: goMenu,
   onRestart: startGame,
@@ -155,6 +163,7 @@ document.addEventListener('visibilitychange', () => {
   lastTime = performance.now();
   if (document.hidden) {
     keyboard.reset();
+    mouse.reset();
     touch.reset();
     if (engine.state === 'playing') engine.pause();
   }

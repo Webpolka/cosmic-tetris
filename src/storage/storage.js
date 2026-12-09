@@ -24,7 +24,7 @@ export function loadSettings() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
-    return {
+    const settings = {
       ...DEFAULT_SETTINGS,
       ...parsed,
       musicVolume: clampVolume(parsed.musicVolume ?? DEFAULT_SETTINGS.musicVolume),
@@ -34,6 +34,7 @@ export function loadSettings() {
       lastLevel: Math.max(1, Number(parsed.lastLevel) || 1),
       bestLines: Math.max(0, Number(parsed.bestLines) || 0),
     };
+    return settings;
   } catch (error) {
     console.warn('Не удалось прочитать сохранения:', error);
     return { ...DEFAULT_SETTINGS };
