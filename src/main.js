@@ -30,6 +30,18 @@ const engine = new TetrisEngine({
       settings.highScore = Math.max(settings.highScore, event.highScore);
       settings.lastLevel = Math.max(settings.lastLevel, event.level);
       settings.bestLines = Math.max(settings.bestLines, event.lines);
+      settings.run = null;
+      saveSettings(settings);
+    }
+    if (event.type === 'levelup') {
+      settings.lastLevel = Math.max(settings.lastLevel, event.level);
+      if (engine.state === 'playing' || engine.state === 'paused') {
+        settings.run = engine.serializeRun();
+      }
+      saveSettings(settings);
+    }
+    if (event.type === 'pause' && (engine.state === 'playing' || engine.state === 'paused')) {
+      settings.run = engine.serializeRun();
       saveSettings(settings);
     }
   },
@@ -73,25 +85,63 @@ function resizeAll() {
 function persistProgress() {
   if (engine.highScore > settings.highScore) settings.highScore = engine.highScore;
   if (engine.level > settings.lastLevel) settings.lastLevel = engine.level;
+  if (engine.state === 'playing' || engine.state === 'paused') {
+    settings.run = engine.serializeRun();
+  }
   saveSettings(settings);
 }
 
-function startGame() {
+function startNewGame() {
+  audio.unlock();
+  audio.startMusic();
+  keyboard.reset();
+  mouse.reset();
+  touch.reset();
+  settings.run = null;
+  saveSettings(settings);
+  ui.showGame();
+  engine.start();
+  settings.run = engine.serializeRun();
+  saveSettings(settings);
+  resizeAll();
+  lastTime = performance.now();
+}
+
+function restoreGame() {
+  const snapshot = settings.run;
+  if (!snapshot) return false;
   audio.unlock();
   audio.startMusic();
   keyboard.reset();
   mouse.reset();
   touch.reset();
   ui.showGame();
-  engine.start();
+  const restored = engine.restoreRun(snapshot);
+  if (!restored) {
+    settings.run = null;
+    saveSettings(settings);
+    return startNewGame();
+  }
+  settings.highScore = Math.max(settings.highScore, engine.highScore);
+  settings.lastLevel = Math.max(settings.lastLevel, engine.level);
+  settings.bestLines = Math.max(settings.bestLines, engine.lines);
+  settings.run = engine.serializeRun();
+  saveSettings(settings);
   resizeAll();
   lastTime = performance.now();
+  return true;
+}
+
+function startGame() {
+  if (settings.run) return restoreGame();
+  return startNewGame();
 }
 
 function goMenu() {
   keyboard.reset();
   mouse.reset();
   touch.reset();
+  ui.clearLevelUp();
   persistProgress();
   ui.showMenu();
 }
@@ -104,7 +154,7 @@ ui = new UI({
   mouseControls: mouse,
   onStart: startGame,
   onMenu: goMenu,
-  onRestart: startGame,
+  onRestart: startNewGame,
 });
 
 ui.showMenu();
@@ -127,6 +177,7 @@ window.addEventListener('resize', () => {
 });
 
 let lastTime = performance.now();
+let lastRunSave = 0;
 
 function frame(now) {
   const dt = Math.min(Math.max(now - lastTime, 0), 100);
@@ -144,14 +195,20 @@ function frame(now) {
 
     background.draw(dt);
 
-    if (engine.state === 'playing') {
+    if (engine.state === 'playing' || engine.state === 'paused') {
       if (engine.highScore > settings.highScore) {
         settings.highScore = engine.highScore;
-        saveSettings(settings);
       }
       if (engine.level > settings.lastLevel) {
         settings.lastLevel = engine.level;
+      }
+      if (engine.lines > settings.bestLines) {
+        settings.bestLines = engine.lines;
+      }
+      if (now - lastRunSave >= 1000) {
+        settings.run = engine.serializeRun();
         saveSettings(settings);
+        lastRunSave = now;
       }
     }
   }
@@ -166,6 +223,7 @@ document.addEventListener('visibilitychange', () => {
     mouse.reset();
     touch.reset();
     if (engine.state === 'playing') engine.pause();
+    persistProgress();
   }
 });
 

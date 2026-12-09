@@ -87,6 +87,8 @@ const DICTIONARIES = {
     'update.button': 'ОБНОВИТЬ',
 
     'toast.level': 'УРОВЕНЬ {level}',
+    'levelup.title': 'НОВЫЙ УРОВЕНЬ!',
+    'levelup.number': 'УРОВЕНЬ {level}',
     'combo': '×{n} КОМБО',
 
     'clear.single': 'ЛИНИЯ',
@@ -181,6 +183,8 @@ const DICTIONARIES = {
     'update.button': 'UPDATE',
 
     'toast.level': 'LEVEL {level}',
+    'levelup.title': 'NEW LEVEL!',
+    'levelup.number': 'LEVEL {level}',
     'combo': '×{n} COMBO',
 
     'clear.single': 'SINGLE',

@@ -107,6 +107,7 @@ export class KeyboardInput {
         this.engine.hold();
         break;
       case 'pause':
+        if (this.engine.levelUpActive) return;
         this.engine.togglePause();
         break;
       default:

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   highScore: 0,
   lastLevel: 1,
   bestLines: 0,
+  run: null,
 };
 
 function clampVolume(value) {
@@ -33,6 +34,7 @@ export function loadSettings() {
       highScore: Number(parsed.highScore) || 0,
       lastLevel: Math.max(1, Number(parsed.lastLevel) || 1),
       bestLines: Math.max(0, Number(parsed.bestLines) || 0),
+      run: parsed.run && typeof parsed.run === 'object' ? parsed.run : null,
     };
     return settings;
   } catch (error) {

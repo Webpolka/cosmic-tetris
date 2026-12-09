@@ -1406,3 +1406,82 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Level up notification ---------- */
+
+.levelup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.levelup-overlay[hidden] {
+  display: none;
+}
+
+.levelup-card {
+  text-align: center;
+  padding: clamp(18px, 4vw, 34px) clamp(24px, 6vw, 52px);
+  border-radius: 22px;
+  border: 1px solid rgba(94, 234, 212, 0.55);
+  background: linear-gradient(165deg, rgba(10, 28, 52, 0.9), rgba(6, 10, 26, 0.96));
+  box-shadow: 0 0 60px rgba(56, 189, 248, 0.28), 0 22px 60px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.levelup-overlay.is-active .levelup-card {
+  animation: levelup-in 0.42s cubic-bezier(0.2, 0.9, 0.2, 1) both,
+    levelup-out 0.45s ease 1.35s both;
+}
+
+.levelup-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 3.4vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: #eaffff;
+  text-shadow: 0 0 28px rgba(94, 234, 212, 0.7), 0 0 12px rgba(96, 165, 250, 0.5);
+}
+
+.levelup-number {
+  margin: 8px 0 0;
+  font-size: clamp(1.8rem, 6vw, 3.2rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-shadow: 0 0 34px rgba(94, 234, 212, 0.8), 0 0 14px rgba(56, 189, 248, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes levelup-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes levelup-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08) translateY(-14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .levelup-overlay.is-active .levelup-card {
+    animation-duration: 0.01ms !important;
+  }
+}

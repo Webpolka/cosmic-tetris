@@ -51,6 +51,9 @@ export class UI {
     };
     this.lastHud = {};
     this.toasts = [];
+    this.levelUpActive = false;
+    this.levelUpTimer = null;
+    this.levelUpOverlay = null;
     this.bind();
     this.applySettingsToInputs();
     this.syncLanguageButtons();
@@ -63,6 +66,7 @@ export class UI {
 
   bind() {
     $('btn-start').addEventListener('click', () => {
+      this.clearLevelUp();
       this.audio.unlock();
       this.audio.playSfx('ui');
       this.closeOverlays();
@@ -88,6 +92,7 @@ export class UI {
     });
 
     $('btn-pause').addEventListener('click', () => {
+      if (this.levelUpActive) return;
       this.audio.unlock();
       this.engine.togglePause();
     });
@@ -98,13 +103,15 @@ export class UI {
     });
 
     $('btn-pause-menu').addEventListener('click', () => {
+      this.clearLevelUp();
       this.audio.playSfx('ui');
-      this.engine.stop();
       this.closeOverlays();
       this.onMenu();
+      this.engine.stop();
     });
 
     $('btn-restart').addEventListener('click', () => {
+      this.clearLevelUp();
       this.audio.playSfx('ui');
       this.closeOverlays();
       this.onRestart();
@@ -438,11 +445,11 @@ export class UI {
         break;
       case 'levelup':
         this.audio.playSfx('levelup');
-        this.showToast(t('toast.level', { level: event.level }), null, 'level');
+        this.showLevelUp(event.level);
         break;
       case 'pause':
         this.audio.playSfx('pause');
-        this.openOverlay('pause');
+        if (!this.levelUpActive) this.openOverlay('pause');
         break;
       case 'resume':
         this.audio.playSfx('pause');
@@ -468,6 +475,46 @@ export class UI {
       default:
         break;
     }
+  }
+
+  clearLevelUp() {
+    if (this.levelUpTimer) {
+      window.clearTimeout(this.levelUpTimer);
+      this.levelUpTimer = null;
+    }
+    if (this.levelUpOverlay) this.levelUpOverlay.hidden = true;
+    if (this.levelUpOverlay) this.levelUpOverlay.classList.remove('is-active');
+    this.levelUpActive = false;
+    if (this.engine) this.engine.levelUpActive = false;
+  }
+
+  showLevelUp(level) {
+    if (this.levelUpActive) return;
+    if (!this.levelUpOverlay) this.levelUpOverlay = document.getElementById('levelup-overlay');
+    if (!this.levelUpOverlay) return;
+    this.levelUpActive = true;
+    this.engine.levelUpActive = true;
+    const title = this.levelUpOverlay.querySelector('.levelup-title');
+    const number = this.levelUpOverlay.querySelector('.levelup-number');
+    if (title) title.textContent = t('levelup.title');
+    if (number) number.textContent = t('levelup.number', { level });
+    this.levelUpOverlay.hidden = false;
+    // Restart the CSS animation for repeated level transitions.
+    this.levelUpOverlay.classList.remove('is-active');
+    void this.levelUpOverlay.offsetWidth;
+    this.levelUpOverlay.classList.add('is-active');
+
+    if (this.engine.state === 'playing') this.engine.pause();
+
+    if (this.levelUpTimer) window.clearTimeout(this.levelUpTimer);
+    this.levelUpTimer = window.setTimeout(() => {
+      this.levelUpOverlay.hidden = true;
+      this.levelUpOverlay.classList.remove('is-active');
+      this.levelUpActive = false;
+      this.engine.levelUpActive = false;
+      this.levelUpTimer = null;
+      if (this.engine.state === 'paused') this.engine.resume();
+    }, 1800);
   }
 
   showToast(label, points = null, variant = 'normal') {

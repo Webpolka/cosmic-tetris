@@ -21,6 +21,7 @@ export class TetrisEngine {
     this.bag = new SevenBag();
     this.onEvent = onEvent;
     this.highScore = highScore;
+    this.levelUpActive = false;
 
     this.state = 'idle'; // idle | playing | paused | gameover
     this.phase = 'falling'; // falling | clearing
@@ -45,6 +46,7 @@ export class TetrisEngine {
     this.lockResets = 0;
     this.softDropSources = new Set();
     this.softDrop = false;
+    this.levelUpActive = false;
     this.lastActionWasRotation = false;
     this.clearRows = [];
     this.clearTimer = 0;
@@ -404,6 +406,117 @@ export class TetrisEngine {
       level: this.level,
       reason,
     });
+  }
+
+  /** Serializes the active run so it can be restored after reload/menu/close. */
+  serializeRun() {
+    if (this.state !== 'playing' && this.state !== 'paused') return null;
+    return {
+      version: 1,
+      state: this.state,
+      phase: this.phase,
+      score: this.score,
+      lines: this.lines,
+      level: this.level,
+      combo: this.combo,
+      b2b: this.b2b,
+      holdType: this.holdType,
+      canHold: this.canHold,
+      current: this.current
+        ? { type: this.current.type, rotation: this.current.rotation, x: this.current.x, y: this.current.y }
+        : null,
+      nextType: this.nextType,
+      bagQueue: Array.isArray(this.bag?.queue) ? this.bag.queue.slice() : [],
+      board: this.board.grid.map((row) => row.slice()),
+      dropTimer: this.dropTimer,
+      lockTimer: this.lockTimer,
+      lockResets: this.lockResets,
+      softDropSources: [...this.softDropSources],
+      softDrop: this.softDrop,
+      lastActionWasRotation: this.lastActionWasRotation,
+      clearRows: this.clearRows.slice(),
+      clearTimer: this.clearTimer,
+      lockOut: this.lockOut,
+      piecesPlaced: this.piecesPlaced,
+    };
+  }
+
+  /** Alias used by callers that expect a generic snapshot. */
+  serialize() {
+    return this.serializeRun();
+  }
+
+  saveState() {
+    return this.serializeRun();
+  }
+
+  restoreRun(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object' || snapshot.version !== 1) return false;
+    if (!Array.isArray(snapshot.board) || snapshot.board.length !== this.board.rows) return false;
+    for (const row of snapshot.board) {
+      if (!Array.isArray(row) || row.length !== this.board.cols) return false;
+    }
+    const pieceTypes = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+    if (snapshot.current !== null && snapshot.current !== undefined) {
+      if (typeof snapshot.current !== 'object' || !pieceTypes.includes(snapshot.current.type)) return false;
+    }
+    if (snapshot.nextType !== null && snapshot.nextType !== undefined && !pieceTypes.includes(snapshot.nextType)) return false;
+    if (snapshot.phase !== 'falling' && snapshot.phase !== 'clearing') return false;
+    if ((snapshot.state !== 'playing' && snapshot.state !== 'paused')) return false;
+    if (snapshot.phase === 'falling' && (snapshot.state === 'playing' || snapshot.state === 'paused') && !snapshot.current) return false;
+
+    this.resetRun();
+    this.board.grid = snapshot.board.map((row) => row.slice());
+    this.bag.queue = Array.isArray(snapshot.bagQueue)
+      ? snapshot.bagQueue.filter((type) => pieceTypes.includes(type))
+      : [];
+
+    this.score = Number.isFinite(snapshot.score) ? snapshot.score : 0;
+    this.lines = Number.isFinite(snapshot.lines) ? Math.max(0, snapshot.lines) : 0;
+    this.level = Number.isFinite(snapshot.level) ? Math.max(1, snapshot.level) : 1;
+    this.combo = Number.isFinite(snapshot.combo) ? Math.max(0, snapshot.combo) : 0;
+    this.b2b = Boolean(snapshot.b2b);
+    this.holdType = pieceTypes.includes(snapshot.holdType) ? snapshot.holdType : null;
+    this.canHold = snapshot.canHold !== false;
+    this.current = snapshot.current
+      ? {
+          type: snapshot.current.type,
+          rotation: ((Number(snapshot.current.rotation) % 4) + 4) % 4 || 0,
+          x: Number.isFinite(snapshot.current.x) ? snapshot.current.x : 0,
+          y: Number.isFinite(snapshot.current.y) ? snapshot.current.y : 0,
+        }
+      : null;
+    this.nextType = pieceTypes.includes(snapshot.nextType) ? snapshot.nextType : this.bag.next();
+    this.phase = snapshot.phase;
+    this.dropTimer = Number.isFinite(snapshot.dropTimer) ? Math.max(0, snapshot.dropTimer) : 0;
+    this.lockTimer = Number.isFinite(snapshot.lockTimer) ? Math.max(0, snapshot.lockTimer) : 0;
+    this.lockResets = Number.isFinite(snapshot.lockResets) ? Math.max(0, snapshot.lockResets) : 0;
+    this.softDropSources = new Set(
+      Array.isArray(snapshot.softDropSources) ? snapshot.softDropSources.filter((source) => typeof source === 'string' && source) : [],
+    );
+    this.state = snapshot.state === 'paused' ? 'paused' : 'playing';
+    this.softDrop = Boolean(snapshot.softDrop) && this.softDropSources.size > 0 && this.state === 'playing';
+    this.lastActionWasRotation = Boolean(snapshot.lastActionWasRotation);
+    this.clearRows = Array.isArray(snapshot.clearRows) ? snapshot.clearRows.slice() : [];
+    this.clearTimer = Number.isFinite(snapshot.clearTimer) ? Math.max(0, snapshot.clearTimer) : 0;
+    this.lockOut = Boolean(snapshot.lockOut);
+    this.piecesPlaced = Number.isFinite(snapshot.piecesPlaced) ? Math.max(0, snapshot.piecesPlaced) : 0;
+
+    if (this.score > this.highScore) this.highScore = this.score;
+    if (this.state === 'playing') this.emit('start');
+    if (this.state === 'paused') {
+      this.emit('start');
+      this.emit('pause');
+    }
+    return true;
+  }
+
+  loadRun(snapshot) {
+    return this.restoreRun(snapshot);
+  }
+
+  restore(snapshot) {
+    return this.restoreRun(snapshot);
   }
 
   getGhostY() {
