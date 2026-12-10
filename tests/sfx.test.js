@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SoundEffects } from '../src/audio/audio.js';
+import { AudioManager, SoundEffects } from '../src/audio/audio.js';
 
 function createFakeContext() {
   const nodes = { oscillators: [], gains: [], buffers: [], sources: [], shapers: [] };
@@ -109,5 +109,35 @@ describe('SoundEffects', () => {
     sfx.setVolume(0.25);
     // 0.25 * 1.9 = 0.475
     expect(nodes.gains[0].gain.value).toBeCloseTo(0.475, 5);
+  });
+});
+
+describe('AudioManager volume wiring', () => {
+  it('mirrors settings volumes into music and sfx gains', () => {
+    const previousAudio = globalThis.Audio;
+    globalThis.Audio = class FakeAudio {
+      constructor() { this.volume = 0; this.paused = true; this.src = ''; }
+      addEventListener() {}
+      load() {}
+      pause() { this.paused = true; }
+      play() { return Promise.resolve(); }
+    };
+    try {
+      const { context, nodes } = createFakeContext();
+      // Inject the fake context through SoundEffects' factory after construction.
+      const manager = new AudioManager({ musicVolume: 0.25, sfxVolume: 0.5, musicEnabled: true, sfxEnabled: true });
+      manager.sfx.createContext = () => context;
+      expect(manager.music.volume).toBe(0.25);
+      expect(manager.sfx.volume).toBe(0.5);
+      manager.sfx.play('ui');
+      // SFX master mirrors slider value: 0.5 * 1.9.
+      expect(nodes.gains[0].gain.value).toBeCloseTo(0.95, 5);
+      manager.applySettings({ musicVolume: 0.4, sfxVolume: 0.7, musicEnabled: true, sfxEnabled: true });
+      expect(manager.music.volume).toBe(0.4);
+      expect(manager.sfx.volume).toBe(0.7);
+      expect(nodes.gains[0].gain.value).toBeCloseTo(1.33, 5);
+    } finally {
+      globalThis.Audio = previousAudio;
+    }
   });
 });

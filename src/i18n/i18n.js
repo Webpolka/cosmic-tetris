@@ -5,6 +5,7 @@
 
 const DICTIONARIES = {
   ru: {
+    'nav.universe': 'Во Вселенную',
     'menu.tagline': 'Классика в глубоком космосе',
     'menu.best': 'ЛУЧШИЙ РЕЗУЛЬТАТ',
     'menu.play': 'ИГРАТЬ',
@@ -101,6 +102,7 @@ const DICTIONARIES = {
     'clear.b2b': 'B2B',
   },
   en: {
+    'nav.universe': 'Go to Universe',
     'menu.tagline': 'The classic, deep in space',
     'menu.best': 'BEST SCORE',
     'menu.play': 'PLAY',
@@ -201,13 +203,44 @@ const DICTIONARIES = {
 const LOCALES = { ru: 'ru-RU', en: 'en-US' };
 
 export const LANGUAGES = Object.freeze(Object.keys(DICTIONARIES));
-export const DEFAULT_LANGUAGE = 'ru';
+/** English is the Cosmic Games default; RU is used only via ?lang=ru, a saved
+ *  preference, or the in-game language switch. */
+export const DEFAULT_LANGUAGE = 'en';
 
 let language = DEFAULT_LANGUAGE;
 const listeners = new Set();
 
 export function normalizeLanguage(value) {
   return LANGUAGES.includes(value) ? value : DEFAULT_LANGUAGE;
+}
+
+/**
+ * Language requested via `?lang=…`, or null when the parameter is absent.
+ * An invalid value yields the default (EN) rather than being ignored,
+ * and no other URL parameters are touched.
+ */
+export function languageFromSearch(search = '') {
+  let params = null;
+  try {
+    params = new URLSearchParams(search || '');
+  } catch {
+    return null;
+  }
+  if (!params.has('lang')) return null;
+  const value = String(params.get('lang') || '').trim().toLowerCase();
+  return LANGUAGES.includes(value) ? value : DEFAULT_LANGUAGE;
+}
+
+/**
+ * Initial language, resolved before the UI is shown:
+ * explicit `?lang=` wins (invalid → EN), otherwise the saved preference,
+ * otherwise EN. The URL-derived value is not persisted by itself, so the
+ * portal link language does not overwrite a manually chosen preference.
+ */
+export function resolveInitialLanguage(search = '', savedLanguage = null) {
+  const fromUrl = languageFromSearch(search);
+  if (fromUrl) return fromUrl;
+  return LANGUAGES.includes(savedLanguage) ? savedLanguage : DEFAULT_LANGUAGE;
 }
 
 export function getLanguage() {
@@ -241,6 +274,8 @@ export function applyTranslations(root = document) {
     element.setAttribute('title', t(element.dataset.i18nTitle));
   });
   document.documentElement.lang = language;
+  // Reveal the UI only once the correct language has been applied.
+  document.documentElement.classList.remove('i18n-pending');
 }
 
 export function onLanguageChange(listener) {

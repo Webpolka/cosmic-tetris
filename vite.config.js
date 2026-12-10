@@ -84,4 +84,13 @@ export default defineConfig({
       },
     }),
   ],
+  // Tests run in Node, whose ESM loader cannot fetch https: modules. Alias
+  // the CDN tracks export to a local fixture for Vitest only; production
+  // builds keep the https import external (see src/audio/musicTracks.js).
+  test: {
+    alias: {
+      'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v2.0.0/exports/cdn-tracks.js':
+        new URL('./tests/fixtures/cdn-tracks.js', import.meta.url).pathname,
+    },
+  },
 });

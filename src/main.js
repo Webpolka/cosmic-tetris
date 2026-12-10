@@ -9,13 +9,16 @@ import { TouchControls } from './input/touch.js';
 import { BoardRenderer, PreviewRenderer } from './render/renderer.js';
 import { SpaceBackground } from './render/background.js';
 import { loadSettings, saveSettings } from './storage/storage.js';
-import { setLanguage } from './i18n/i18n.js';
+import { resolveInitialLanguage, setLanguage } from './i18n/i18n.js';
 import { initInstallPrompt } from './ui/install.js';
 import { UI } from './ui/ui.js';
 
 const settings = loadSettings();
-// Apply the saved language before anything renders user-facing text.
-setLanguage(settings.language);
+// Resolve ?lang= (else saved preference, else EN) and apply it before
+// anything renders user-facing text, so no flash of the wrong language.
+const initialLanguage = resolveInitialLanguage(window.location.search, settings.language);
+settings.language = initialLanguage;
+setLanguage(initialLanguage);
 // Capture the Chromium install prompt before the UI wires its button.
 initInstallPrompt();
 const audio = new AudioManager(settings);
@@ -146,11 +149,15 @@ function goMenu() {
   ui.showMenu();
 }
 
+// UI onChange fires only from explicit user actions (sliders, toggles,
+// language switch), so it may always write settings — including right
+// after the user cleared site data and the app reloaded clean. Automatic
+// progress saves elsewhere stay guarded (see storage.js).
 ui = new UI({
   engine,
   audio,
   settings,
-  onChange: () => saveSettings(settings),
+  onChange: () => saveSettings(settings, { force: true }),
   mouseControls: mouse,
   onStart: startGame,
   onMenu: goMenu,
