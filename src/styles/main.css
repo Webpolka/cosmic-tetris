@@ -770,6 +770,17 @@ kbd {
   letter-spacing: 0.08em;
 }
 
+/* Startup fullscreen offer: copy wraps, OK stays a comfortable tap target. */
+.fullscreen-offer-note {
+  margin: 0 0 4px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+}
+
+#btn-fullscreen-offer-ok {
+  min-height: 48px;
+}
+
 .setting-row {
   display: flex;
   align-items: center;

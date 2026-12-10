@@ -20,8 +20,8 @@
       // Invalid/missing value -> English. Other URL params are untouched.
       (function(){try{var v=new URLSearchParams(location.search).get('lang');var l=v&&v.trim().toLowerCase();if(l==='ru'||l==='en'){document.documentElement.lang=l;}else if(v!==null){document.documentElement.lang='en';}}catch(e){}})();
     </script>
-    <script type="module" crossorigin src="/cosmic-tetris/build/index-BA2haCmM.js"></script>
-    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-CSS682jA.css">
+    <script type="module" crossorigin src="/cosmic-tetris/build/index-B6dldhov.js"></script>
+    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-efbIFHlW.css">
   <link rel="manifest" href="/cosmic-tetris/manifest.webmanifest"></head>
   <body>
     <canvas id="space-background" aria-hidden="true"></canvas>
@@ -268,6 +268,14 @@
         </div>
         <p class="settings-note" data-i18n="settings.note">Настройки сохраняются на этом устройстве.</p>
         <button id="btn-settings-close" class="btn btn-primary" data-i18n="settings.done">ГОТОВО</button>
+      </div>
+    </div>
+
+    <div id="fullscreen-offer-overlay" class="overlay" hidden>
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="fullscreen-offer-title" aria-describedby="fullscreen-offer-message">
+        <h2 id="fullscreen-offer-title" data-i18n="fullscreen.session.title">ПОЛНОЭКРАННЫЙ РЕЖИМ</h2>
+        <p id="fullscreen-offer-message" class="modal-note fullscreen-offer-note" data-i18n="fullscreen.session.message">Играть в полноэкранном режиме удобнее — больше игровое поле и ничего лишнего вокруг.</p>
+        <button id="btn-fullscreen-offer-ok" class="btn btn-primary" type="button" data-i18n="fullscreen.session.ok">ОК</button>
       </div>
     </div>
 

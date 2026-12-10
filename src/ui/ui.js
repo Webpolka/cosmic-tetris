@@ -18,6 +18,10 @@ import { getInstallState, onInstallStateChange, promptInstall } from './install.
 
 const $ = (id) => document.getElementById(id);
 
+// Once-per-tab confirmation for the startup fullscreen offer. sessionStorage
+// survives reloads of this tab but is empty in a new tab / new session.
+const FULLSCREEN_OFFER_SESSION_KEY = 'cosmic-tetris:fullscreen-offer:v1';
+
 export class UI {
   constructor({ engine, audio, settings, onChange, onControlModeChange, mouseControls, onStart, onMenu, onRestart }) {
     this.engine = engine;
@@ -32,6 +36,8 @@ export class UI {
 
     this.menuScreen = $('menu-screen');
     this.gameScreen = $('game-screen');
+    this.fullscreenOfferOverlay = $('fullscreen-offer-overlay');
+    this.fullscreenOfferShown = false;
     this.pauseOverlay = $('pause-overlay');
     this.settingsOverlay = $('settings-overlay');
     this.gameoverOverlay = $('gameover-overlay');
@@ -158,6 +164,7 @@ export class UI {
 
     $('setting-fullscreen-toggle').addEventListener('click', () => this.toggleFullscreen());
     $('btn-fullscreen').addEventListener('click', () => this.toggleFullscreen());
+    $('btn-fullscreen-offer-ok').addEventListener('click', () => this.acceptFullscreenOffer());
     $('setting-install').addEventListener('click', () => this.handleInstallClick());
 
     document.querySelectorAll('[data-lang]').forEach((button) => {
@@ -334,6 +341,52 @@ export class UI {
     this.closeOverlays();
     this.settingsOrigin = null;
     $('lang-switch-menu').hidden = false;
+    this.maybeShowFullscreenOffer();
+  }
+
+  /**
+   * Startup fullscreen prompt, shown once per tab on first menu display.
+   * Deferred to the next frame so the menu itself is already rendered
+   * behind the overlay. Re-entering the menu later in the same tab never
+   * re-opens it (fullscreenOfferShown + the sessionStorage flag).
+   */
+  maybeShowFullscreenOffer() {
+    if (this.fullscreenOfferShown) return;
+    this.fullscreenOfferShown = true;
+    const offer = this.fullscreenOfferOverlay;
+    if (!offer) return;
+    let alreadyAccepted = false;
+    try {
+      alreadyAccepted = Boolean(window.sessionStorage.getItem(FULLSCREEN_OFFER_SESSION_KEY));
+    } catch {
+      // Storage unavailable (e.g. blocked): fall through and show the offer
+      // once for this tab thanks to fullscreenOfferShown.
+    }
+    if (alreadyAccepted) return;
+    requestAnimationFrame(() => {
+      if (this.gameScreen.hidden && this.menuScreen.hidden === false) {
+        offer.hidden = false;
+        applyTranslations(offer);
+        const okButton = $('btn-fullscreen-offer-ok');
+        if (okButton) okButton.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  /**
+   * OK on the startup offer: mark the session first so the modal never
+   * returns in this tab — even if the browser rejects fullscreen — then run
+   * the existing toggle. Exiting fullscreen later is the user's business;
+   * nothing reopens the offer.
+   */
+  async acceptFullscreenOffer() {
+    try {
+      window.sessionStorage.setItem(FULLSCREEN_OFFER_SESSION_KEY, '1');
+    } catch {
+      // ignore: the in-memory flag still prevents re-showing this tab
+    }
+    if (this.fullscreenOfferOverlay) this.fullscreenOfferOverlay.hidden = true;
+    if (!isFullscreen()) await this.toggleFullscreen();
   }
 
   showGame() {
@@ -356,6 +409,7 @@ export class UI {
     this.settingsOverlay.hidden = true;
     this.pauseOverlay.hidden = true;
     this.gameoverOverlay.hidden = true;
+    this.fullscreenOfferOverlay.hidden = true;
   }
 
   showUpdateBanner(callback) {

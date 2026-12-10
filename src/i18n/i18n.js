@@ -87,6 +87,10 @@ const DICTIONARIES = {
     'update.text': 'Доступна новая версия Cosmic Tetris.',
     'update.button': 'ОБНОВИТЬ',
 
+    'fullscreen.session.title': 'ПОЛНОЭКРАННЫЙ РЕЖИМ',
+    'fullscreen.session.message': 'Играть в полноэкранном режиме удобнее — больше игровое поле и ничего лишнего вокруг.',
+    'fullscreen.session.ok': 'ОК',
+
     'toast.level': 'УРОВЕНЬ {level}',
     'levelup.title': 'НОВЫЙ УРОВЕНЬ!',
     'levelup.number': 'УРОВЕНЬ {level}',
@@ -183,6 +187,10 @@ const DICTIONARIES = {
 
     'update.text': 'A new version of Cosmic Tetris is available.',
     'update.button': 'UPDATE',
+
+    'fullscreen.session.title': 'FULLSCREEN MODE',
+    'fullscreen.session.message': 'Playing in fullscreen mode is more comfortable — a larger playfield and nothing around it.',
+    'fullscreen.session.ok': 'OK',
 
     'toast.level': 'LEVEL {level}',
     'levelup.title': 'NEW LEVEL!',
