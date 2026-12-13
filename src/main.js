@@ -9,14 +9,18 @@ import { TouchControls } from './input/touch.js';
 import { BoardRenderer, PreviewRenderer } from './render/renderer.js';
 import { SpaceBackground } from './render/background.js';
 import { loadSettings, saveSettings } from './storage/storage.js';
-import { resolveInitialLanguage, setLanguage } from './i18n/i18n.js';
+import { getLanguage, languageFromPath, resolveInitialLanguage, setLanguage } from './i18n/i18n.js';
 import { initInstallPrompt } from './ui/install.js';
 import { UI } from './ui/ui.js';
 
 const settings = loadSettings();
-// Resolve ?lang= (else saved preference, else EN) and apply it before
-// anything renders user-facing text, so no flash of the wrong language.
-const initialLanguage = resolveInitialLanguage(window.location.search, settings.language);
+// Resolve the language before anything renders text: URL segment first,
+// then the saved preference, then the browser language, then EN.
+const initialLanguage = resolveInitialLanguage({
+  pathname: window.location.pathname,
+  savedLanguage: settings.language,
+  browserLanguage: navigator.languages || navigator.language,
+});
 settings.language = initialLanguage;
 setLanguage(initialLanguage);
 // Capture the Chromium install prompt before the UI wires its button.
@@ -165,6 +169,16 @@ ui = new UI({
 });
 
 ui.showMenu();
+// Back/Forward across /ru/ and /en/ entries changes the language in place.
+// A URL segment always wins; without one, keep the current language.
+window.addEventListener('popstate', () => {
+  const fromPath = languageFromPath(window.location.pathname);
+  if (fromPath && fromPath !== getLanguage()) {
+    settings.language = fromPath;
+    setLanguage(fromPath);
+    saveSettings(settings, { force: true });
+  }
+});
 resizeAll();
 
 // Browsers require a user gesture before audio can start.

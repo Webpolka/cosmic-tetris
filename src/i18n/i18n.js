@@ -3,8 +3,11 @@
  * so RU/EN can be switched at runtime without reloading the page.
  */
 
-const DICTIONARIES = {
+export const DICTIONARIES = {
   ru: {
+    'seo.title': 'Cosmic Tetris — космический тетрис',
+    'seo.description':
+      'Cosmic Tetris — бесплатный космический тетрис в браузере: классическая механика, SRS-вращение, HOLD и NEXT, уровни и рекорд, атмосферная музыка. Играйте на компьютере и телефоне, offline после установки.',
     'nav.universe': 'Во Вселенную',
     'menu.tagline': 'Классика в глубоком космосе',
     'menu.best': 'ЛУЧШИЙ РЕЗУЛЬТАТ',
@@ -12,6 +15,7 @@ const DICTIONARIES = {
     'menu.settings': 'НАСТРОЙКИ',
     'menu.musicOn': 'МУЗЫКА: ВКЛ',
     'menu.musicOff': 'МУЗЫКА: ВЫКЛ',
+    'menu.install': 'Установить приложение',
     'menu.hint': '← → движение · ↑ вращение · Пробел — сброс · C — HOLD · P — пауза',
 
     'hud.score': 'СЧЁТ',
@@ -64,6 +68,14 @@ const DICTIONARIES = {
     'settings.installStep2': 'Выберите «На экран Домой»',
     'settings.installStep3': 'Нажмите «Добавить»',
     'settings.installManual': 'Откройте меню браузера и выберите «Установить приложение»',
+    'install.title': 'Установить Cosmic Tetris',
+    'install.close': 'ЗАКРЫТЬ',
+    'install.manualMessage': 'Автоматическая установка сейчас недоступна в этом браузере. Установить приложение можно вручную через меню браузера.',
+    'install.desktopStep1': 'Откройте меню браузера (⋮ или ≡)',
+    'install.desktopStep2': 'Выберите «Установить Cosmic Tetris» или «Установить страницу как приложение»',
+    'install.desktopStep3': 'Если этого пункта нет, установка может быть недоступна в текущем браузере или окружении',
+    'install.dismissedMessage': 'Установка отменена. Вы можете установить приложение позже — кнопка останется на этом экране.',
+    'install.installedMessage': 'Приложение установлено. Теперь Cosmic Tetris можно открыть с домашнего экрана или из меню приложений.',
     'settings.note': 'Настройки сохраняются на этом устройстве.',
     'settings.done': 'ГОТОВО',
 
@@ -106,6 +118,9 @@ const DICTIONARIES = {
     'clear.b2b': 'B2B',
   },
   en: {
+    'seo.title': 'Cosmic Tetris — Cosmic Block Puzzle',
+    'seo.description':
+      'Cosmic Tetris is a free cosmic falling-block puzzle in your browser: classic mechanics, SRS rotation, HOLD and NEXT, levels, high score and atmospheric music. Play on desktop and mobile, offline after install.',
     'nav.universe': 'Go to Universe',
     'menu.tagline': 'The classic, deep in space',
     'menu.best': 'BEST SCORE',
@@ -113,6 +128,7 @@ const DICTIONARIES = {
     'menu.settings': 'SETTINGS',
     'menu.musicOn': 'MUSIC: ON',
     'menu.musicOff': 'MUSIC: OFF',
+    'menu.install': 'Install app',
     'menu.hint': '← → Move · ↑ Rotate · Space Hard Drop · C HOLD · P Pause',
 
     'hud.score': 'SCORE',
@@ -165,6 +181,14 @@ const DICTIONARIES = {
     'settings.installStep2': 'Choose “Add to Home Screen”',
     'settings.installStep3': 'Tap “Add”',
     'settings.installManual': 'Open the browser menu and choose “Install app”',
+    'install.title': 'Install Cosmic Tetris',
+    'install.close': 'CLOSE',
+    'install.manualMessage': 'Automatic installation is not available in this browser right now. You can install the app manually from the browser menu.',
+    'install.desktopStep1': 'Open the browser menu (⋮ or ≡)',
+    'install.desktopStep2': 'Choose “Install Cosmic Tetris” or “Install page as app”',
+    'install.desktopStep3': 'If this option is missing, installation may be unavailable in the current browser or environment',
+    'install.dismissedMessage': 'Installation was cancelled. You can install the app later — the button will stay on this screen.',
+    'install.installedMessage': 'The app is installed. You can now open Cosmic Tetris from your home screen or app menu.',
     'settings.note': 'Settings are saved on this device.',
     'settings.done': 'DONE',
 
@@ -211,8 +235,9 @@ const DICTIONARIES = {
 const LOCALES = { ru: 'ru-RU', en: 'en-US' };
 
 export const LANGUAGES = Object.freeze(Object.keys(DICTIONARIES));
-/** English is the Cosmic Games default; RU is used only via ?lang=ru, a saved
- *  preference, or the in-game language switch. */
+/** English is the Cosmic Games default. The initial language comes from
+ *  the /ru/ or /en/ URL segment, then the saved preference, then the
+ *  browser language, then English. ?lang= is no longer used. */
 export const DEFAULT_LANGUAGE = 'en';
 
 let language = DEFAULT_LANGUAGE;
@@ -222,33 +247,55 @@ export function normalizeLanguage(value) {
   return LANGUAGES.includes(value) ? value : DEFAULT_LANGUAGE;
 }
 
-/**
- * Language requested via `?lang=…`, or null when the parameter is absent.
- * An invalid value yields the default (EN) rather than being ignored,
- * and no other URL parameters are touched.
- */
-export function languageFromSearch(search = '') {
-  let params = null;
-  try {
-    params = new URLSearchParams(search || '');
-  } catch {
-    return null;
+/** Language from a `/ru/` or `/en/` path segment, or null when absent. */
+export function languageFromPath(pathname = '') {
+  const segments = String(pathname || '').split('/').filter(Boolean);
+  for (const segment of segments) {
+    const value = segment.trim().toLowerCase();
+    if (LANGUAGES.includes(value)) return value;
   }
-  if (!params.has('lang')) return null;
-  const value = String(params.get('lang') || '').trim().toLowerCase();
-  return LANGUAGES.includes(value) ? value : DEFAULT_LANGUAGE;
+  return null;
+}
+
+/** First supported language from a browser language value or list. */
+export function languageFromBrowser(value) {
+  const candidates = Array.isArray(value) ? value : [value];
+  for (const candidate of candidates) {
+    const tag = String(candidate || '').trim().toLowerCase();
+    if (!tag) continue;
+    const primary = tag.split('-')[0];
+    if (LANGUAGES.includes(primary)) return primary;
+  }
+  return null;
 }
 
 /**
  * Initial language, resolved before the UI is shown:
- * explicit `?lang=` wins (invalid → EN), otherwise the saved preference,
- * otherwise EN. The URL-derived value is not persisted by itself, so the
- * portal link language does not overwrite a manually chosen preference.
+ * URL segment wins, then the saved preference, then the browser
+ * language, then English (the Cosmic Games default).
  */
-export function resolveInitialLanguage(search = '', savedLanguage = null) {
-  const fromUrl = languageFromSearch(search);
-  if (fromUrl) return fromUrl;
-  return LANGUAGES.includes(savedLanguage) ? savedLanguage : DEFAULT_LANGUAGE;
+export function resolveInitialLanguage(input = {}) {
+  const options = typeof input === 'string' ? { pathname: input } : input || {};
+  const fromPath = languageFromPath(options.pathname || '');
+  if (fromPath) return fromPath;
+  if (LANGUAGES.includes(options.savedLanguage)) return options.savedLanguage;
+  const fromBrowser = languageFromBrowser(options.browserLanguage);
+  if (fromBrowser) return fromBrowser;
+  return DEFAULT_LANGUAGE;
+}
+
+/**
+ * Path for a language: replaces the /ru/ or /en/ segment when present,
+ * otherwise appends it after any base path (e.g. /cosmic-tetris/).
+ * The trailing slash is always kept.
+ */
+export function pathForLanguage(next, pathname = '') {
+  const language = normalizeLanguage(next);
+  const parts = String(pathname || '/').split('/').filter(Boolean);
+  const index = parts.findIndex((part) => LANGUAGES.includes(part.trim().toLowerCase()));
+  if (index >= 0) parts[index] = language;
+  else parts.push(language);
+  return `/${parts.join('/')}/`;
 }
 
 export function getLanguage() {
@@ -282,6 +329,7 @@ export function applyTranslations(root = document) {
     element.setAttribute('title', t(element.dataset.i18nTitle));
   });
   document.documentElement.lang = language;
+  if (typeof document !== 'undefined') document.title = t('seo.title');
   // Reveal the UI only once the correct language has been applied.
   document.documentElement.classList.remove('i18n-pending');
 }
@@ -291,9 +339,15 @@ export function onLanguageChange(listener) {
   return () => listeners.delete(listener);
 }
 
-export function setLanguage(next, { silent = false } = {}) {
-  language = normalizeLanguage(next);
+export function setLanguage(next, { silent = false, push = false } = {}) {
+  const target = normalizeLanguage(next);
+  const changed = target !== language;
+  language = target;
   if (silent) return language;
+  if (push && changed && typeof window !== 'undefined' && window.history?.pushState) {
+    const url = pathForLanguage(language, window.location.pathname);
+    if (url !== window.location.pathname) window.history.pushState(null, '', url);
+  }
   applyTranslations();
   listeners.forEach((listener) => listener(language));
   return language;

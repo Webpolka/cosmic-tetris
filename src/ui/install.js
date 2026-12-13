@@ -10,6 +10,10 @@
  */
 
 let deferredPrompt = null;
+// Set on `appinstalled` or an accepted prompt: the app is installed even
+// while this browser window is still open (display-mode may still say
+// 'browser' until the installed window is launched).
+let installedApp = false;
 const listeners = new Set();
 
 function notify() {
@@ -22,21 +26,31 @@ export function onInstallStateChange(listener) {
 }
 
 export function getInstallState() {
+  const installed = installedApp || isStandalone();
   return {
     // A prompt is ready to be shown.
     canPrompt: Boolean(deferredPrompt),
-    // The game already runs as an installed app.
-    installed: isStandalone(),
+    // The game already runs as an installed app (standalone launch,
+    // iOS home-screen flag, or a completed installation in this window).
+    installed,
+    // Single source of truth for every install affordance: installed apps
+    // hide the whole install block, browsers show it as before.
+    canShowInstall: !installed,
     // Apple handheld Safari (no beforeinstallprompt there).
     ios: isIosSafari(),
   };
 }
 
+export function canShowInstall() {
+  return !installedApp && !isStandalone();
+}
+
 export function isStandalone() {
   if (typeof window === 'undefined') return false;
+  // The `fullscreen` display-mode is deliberately not checked: it would
+  // confuse an installed app with a browser window in fullscreen.
   const displayMode =
     window.matchMedia?.('(display-mode: standalone)').matches ||
-    window.matchMedia?.('(display-mode: fullscreen)').matches ||
     window.matchMedia?.('(display-mode: minimal-ui)').matches;
   // iOS Safari sets this property on home-screen launches.
   return Boolean(displayMode || window.navigator.standalone);
@@ -55,8 +69,27 @@ export function isIosSafari(userAgent = '', platform = '') {
   return false;
 }
 
+const DISPLAY_MODES = ['standalone', 'minimal-ui'];
+
+function watchDisplayMode() {
+  if (typeof window === 'undefined' || !window.matchMedia) return;
+  for (const mode of DISPLAY_MODES) {
+    const query = window.matchMedia(`(display-mode: ${mode})`);
+    const onChange = () => notify();
+    if (query.addEventListener) query.addEventListener('change', onChange);
+    else if (query.addListener) query.addListener(onChange);
+  }
+}
+
 export function initInstallPrompt() {
   if (typeof window === 'undefined') return;
+  // Adopt a prompt stashed by the early inline script in index.html, in
+  // case the browser fired the event before this module loaded.
+  if (window.__cosmicInstallPrompt) {
+    deferredPrompt = window.__cosmicInstallPrompt;
+    window.__cosmicInstallPrompt = null;
+  }
+  watchDisplayMode();
   window.addEventListener('beforeinstallprompt', (event) => {
     // We trigger the native dialog ourselves from the settings button.
     event.preventDefault();
@@ -64,6 +97,7 @@ export function initInstallPrompt() {
     notify();
   });
   window.addEventListener('appinstalled', () => {
+    installedApp = true;
     deferredPrompt = null;
     notify();
   });
@@ -77,22 +111,27 @@ export function initInstallPrompt() {
 
 /**
  * Shows the native install dialog when a deferred prompt is available.
- * Resolves to 'accepted', 'dismissed', or 'unavailable'. A timeout guards
- * against browsers that never resolve `userChoice` (e.g. headless),
- * so the settings UI can fall back to manual instructions.
+ * Resolves to 'accepted', 'dismissed', or 'unavailable'.
+ *
+ * The deferred prompt is consumed by prompt(), so it cannot be reused;
+ * after a dismissal the only way back to the native dialog is a fresh
+ * `beforeinstallprompt` from the browser. There is deliberately no
+ * timeout here: if the user takes longer than an arbitrary limit to
+ * answer the system dialog, treating the result as 'unavailable' would
+ * be a lie, and the click must always produce a real reaction.
  */
 export async function promptInstall() {
   if (!deferredPrompt) return 'unavailable';
   const promptEvent = deferredPrompt;
   deferredPrompt = null;
   try {
-    promptEvent.prompt();
-    const choice = await Promise.race([
-      promptEvent.userChoice,
-      new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
-    ]);
-    if (!choice) return 'unavailable';
-    return choice?.outcome === 'accepted' ? 'accepted' : 'dismissed';
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    if (choice?.outcome === 'accepted') {
+      installedApp = true;
+      return 'accepted';
+    }
+    return 'dismissed';
   } catch (error) {
     console.warn('Install prompt was rejected:', error);
     return 'unavailable';

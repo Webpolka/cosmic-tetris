@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_LANGUAGE,
-  languageFromSearch,
+  DICTIONARIES,
+  languageFromBrowser,
+  languageFromPath,
+  pathForLanguage,
   resolveInitialLanguage,
   t,
 } from '../src/i18n/i18n.js';
@@ -40,30 +43,60 @@ beforeEach(() => {
 describe('language resolution', () => {
   it('defaults to English', () => {
     expect(DEFAULT_LANGUAGE).toBe('en');
-    expect(resolveInitialLanguage('')).toBe('en');
-    expect(resolveInitialLanguage('?foo=1')).toBe('en');
+    expect(resolveInitialLanguage()).toBe('en');
+    expect(resolveInitialLanguage({ pathname: '/cosmic-tetris/' })).toBe('en');
   });
 
-  it('honours ?lang=ru and ?lang=en', () => {
-    expect(languageFromSearch('?lang=ru')).toBe('ru');
-    expect(languageFromSearch('?lang=en')).toBe('en');
-    expect(resolveInitialLanguage('?lang=ru', 'en')).toBe('ru');
-    expect(resolveInitialLanguage('?lang=en', 'ru')).toBe('en');
+  it('reads the language from the URL segment', () => {
+    expect(languageFromPath('/cosmic-tetris/ru/')).toBe('ru');
+    expect(languageFromPath('/cosmic-tetris/en/')).toBe('en');
+    expect(languageFromPath('/cosmic-tetris/')).toBeNull();
+    expect(resolveInitialLanguage({ pathname: '/cosmic-tetris/ru/' })).toBe('ru');
   });
 
-  it('falls back to English for an invalid ?lang= value', () => {
-    expect(languageFromSearch('?lang=de')).toBe('en');
-    expect(resolveInitialLanguage('?lang=xx', 'ru')).toBe('en');
+  it('gives the URL segment priority over saved and browser language', () => {
+    expect(
+      resolveInitialLanguage({ pathname: '/cosmic-tetris/ru/', savedLanguage: 'en', browserLanguage: 'en-US' }),
+    ).toBe('ru');
+    expect(
+      resolveInitialLanguage({ pathname: '/cosmic-tetris/en/', savedLanguage: 'ru', browserLanguage: 'ru-RU' }),
+    ).toBe('en');
   });
 
-  it('uses the saved preference only when ?lang= is absent', () => {
-    expect(resolveInitialLanguage('', 'ru')).toBe('ru');
-    expect(resolveInitialLanguage('?other=1', 'ru')).toBe('ru');
-    expect(languageFromSearch('?other=1')).toBeNull();
+  it('uses the saved preference before the browser language', () => {
+    expect(resolveInitialLanguage({ savedLanguage: 'ru', browserLanguage: 'en-US' })).toBe('ru');
+    expect(resolveInitialLanguage({ savedLanguage: 'en', browserLanguage: 'ru-RU' })).toBe('en');
   });
 
-  it('has the universe label in both languages', () => {
+  it('uses the browser language with fallback to English', () => {
+    expect(languageFromBrowser('ru-RU')).toBe('ru');
+    expect(languageFromBrowser(['de-DE', 'ru'])).toBe('ru');
+    expect(languageFromBrowser('fr-FR')).toBeNull();
+    expect(resolveInitialLanguage({ browserLanguage: 'de-DE' })).toBe('en');
+  });
+
+  it('replaces or appends the language segment with a trailing slash', () => {
+    expect(pathForLanguage('ru', '/cosmic-tetris/en/')).toBe('/cosmic-tetris/ru/');
+    expect(pathForLanguage('en', '/cosmic-tetris/ru/')).toBe('/cosmic-tetris/en/');
+    expect(pathForLanguage('ru', '/cosmic-tetris/')).toBe('/cosmic-tetris/ru/');
+    expect(pathForLanguage('ru', '/')).toBe('/ru/');
+  });
+
+  it('has the universe and menu install labels in both languages', () => {
     expect(t('nav.universe')).toBe('Go to Universe');
+    expect(t('menu.install')).toBe('Install app');
+    expect(DICTIONARIES.ru['menu.install']).toBe('Установить приложение');
+  });
+
+  it('has the install modal strings in both languages', () => {
+    expect(DICTIONARIES.en['install.title']).toBe('Install Cosmic Tetris');
+    expect(DICTIONARIES.ru['install.title']).toBe('Установить Cosmic Tetris');
+    expect(DICTIONARIES.en['install.installedMessage']).toContain('installed');
+    expect(DICTIONARIES.ru['install.installedMessage']).toContain('установлено');
+    expect(DICTIONARIES.en['install.desktopStep2']).toContain('Install page as app');
+    for (const key of Object.keys(DICTIONARIES.en).filter((k) => k.startsWith('install.'))) {
+      expect(DICTIONARIES.ru[key], key).toBeTruthy();
+    }
   });
 });
 

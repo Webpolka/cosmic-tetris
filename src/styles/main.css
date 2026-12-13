@@ -96,10 +96,10 @@ button {
 
 .hero-art {
   display: block;
-  width: clamp(280px, 48vw, 600px);
-  max-width: 92vw;
+  width: clamp(150px, 26vw, 230px);
+  max-width: 62vw;
   height: auto;
-  max-height: 38vh;
+  border-radius: 22%;
   object-fit: contain;
   pointer-events: none;
   filter: drop-shadow(0 12px 38px rgba(88, 130, 255, 0.3));
@@ -335,6 +335,29 @@ button {
   min-height: 36px;
   padding: 0.4em 0.9em;
   font-size: 0.72rem;
+}
+
+.menu-install-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.menu-install-btn[hidden] {
+  display: none;
+}
+
+.menu-install-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.btn-universe[hidden],
+#btn-fullscreen[hidden],
+[data-fullscreen-row][hidden] {
+  display: none;
 }
 
 .keyboard-hint {
@@ -888,6 +911,32 @@ kbd {
   box-shadow: none;
 }
 
+.setting-row[hidden],
+.install-help[hidden] {
+  display: none;
+}
+
+/* Install help modal: above the settings overlay, bounded on small
+   screens (the .modal box already scrolls inside the viewport). */
+.install-overlay {
+  z-index: 55;
+}
+
+.install-modal-message {
+  margin: 0;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.install-steps[hidden] {
+  display: none;
+}
+
+#btn-install-close {
+  min-height: 48px;
+}
+
 .install-help {
   padding: 12px 14px;
   border: 1px solid rgba(94, 234, 212, 0.28);
@@ -1329,8 +1378,7 @@ kbd {
   }
 
   .hero-art {
-    width: clamp(230px, 72vw, 380px);
-    max-height: 28vh;
+    width: clamp(120px, 38vw, 180px);
   }
 
   .menu-lang {
@@ -1365,7 +1413,7 @@ kbd {
   }
 
   .hero-art {
-    max-height: 24vh;
+    width: clamp(96px, 24vh, 140px);
   }
 
   .title-block h1 {

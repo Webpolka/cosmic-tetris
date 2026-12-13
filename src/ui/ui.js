@@ -14,7 +14,7 @@ import {
   onFullscreenChange,
   toggleFullscreen,
 } from './fullscreen.js';
-import { getInstallState, onInstallStateChange, promptInstall } from './install.js';
+import { canShowInstall, getInstallState, onInstallStateChange, promptInstall } from './install.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,6 +41,8 @@ export class UI {
     this.pauseOverlay = $('pause-overlay');
     this.settingsOverlay = $('settings-overlay');
     this.gameoverOverlay = $('gameover-overlay');
+    this.installOverlay = $('install-overlay');
+    this.lastFocus = null;
     this.updateBanner = $('update-banner');
     this.toastLayer = $('toast-layer');
     this.comboBadge = $('combo-badge');
@@ -64,10 +66,14 @@ export class UI {
     this.applySettingsToInputs();
     this.syncLanguageButtons();
     this.syncFullscreen();
+    this.syncStandaloneVisibility();
     this.syncInstallButton();
     onLanguageChange(() => this.handleLanguageChange());
     onFullscreenChange(() => this.syncFullscreen());
-    onInstallStateChange(() => this.syncInstallButton());
+    onInstallStateChange(() => {
+      this.syncStandaloneVisibility();
+      this.syncInstallButton();
+    });
   }
 
   bind() {
@@ -166,6 +172,8 @@ export class UI {
     $('btn-fullscreen').addEventListener('click', () => this.toggleFullscreen());
     $('btn-fullscreen-offer-ok').addEventListener('click', () => this.acceptFullscreenOffer());
     $('setting-install').addEventListener('click', () => this.handleInstallClick());
+    $('btn-menu-install').addEventListener('click', () => this.handleInstallClick());
+    $('btn-install-close').addEventListener('click', () => this.closeInstallModal());
 
     document.querySelectorAll('[data-lang]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -181,7 +189,10 @@ export class UI {
 
     window.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (!this.settingsOverlay.hidden) {
+      if (!this.installOverlay.hidden) {
+        event.preventDefault();
+        this.closeInstallModal();
+      } else if (!this.settingsOverlay.hidden) {
         event.preventDefault();
         this.closeSettings();
       }
@@ -205,7 +216,7 @@ export class UI {
   applyLanguage(language) {
     if (!language) return;
     this.settings.language = language;
-    setLanguage(language);
+    setLanguage(language, { push: true });
     this.onChange();
   }
 
@@ -218,53 +229,139 @@ export class UI {
     });
   }
 
+  /**
+   * One install handler shared by the menu button and the settings
+   * button. It always answers the click directly on the current screen:
+   *
+   * - native prompt available → show the system dialog, then report the
+   *   real outcome (accepted → installed message; dismissed → cancelled
+   *   message, buttons stay visible; unavailable/error → help modal);
+   * - no native prompt (Safari, already dismissed) → open the install
+   *   help modal with instructions for the current browser/platform.
+   *
+   * It never navigates to another screen as its main action.
+   */
   async handleInstallClick() {
+    if (this.installBusy) return;
+    this.installBusy = true;
     this.audio.unlock();
-    const state = getInstallState();
-    if (state.installed) return;
-    if (state.canPrompt) {
-      const outcome = await promptInstall();
-      if (outcome === 'accepted') {
-        this.audio.playSfx('ui');
-        this.hideInstallHelp();
-        this.syncInstallButton();
-        return;
+    try {
+      const state = getInstallState();
+      if (state.installed) return;
+      if (state.canPrompt) {
+        const outcome = await promptInstall();
+        if (outcome === 'accepted') {
+          this.audio.playSfx('ui');
+          // Sync first: an installed app closes the modal by rule, so the
+          // confirmation must be shown after that sync, not before it.
+          this.syncInstallButton();
+          this.showInstallModal('installed');
+          return;
+        }
+        if (outcome === 'dismissed') {
+          this.showInstallModal('dismissed');
+          this.syncInstallButton();
+          return;
+        }
+        // 'unavailable': the prompt was rejected before any dialog could
+        // be shown — fall through to the manual instructions.
       }
-      if (outcome === 'unavailable' || outcome === 'dismissed') {
-        // The system dialog was closed or refused: the deferred prompt is
-        // consumed now, so show the manual instructions instead of doing
-        // nothing.
-        this.showInstallHelp(state.ios);
-      }
-      this.syncInstallButton();
-      return;
+      this.showInstallModal('manual');
+    } finally {
+      this.installBusy = false;
     }
-    // No native prompt (Safari, or already dismissed): show instructions
-    // instead of an error.
-    this.showInstallHelp(state.ios);
   }
 
-  showInstallHelp(ios) {
+  /**
+   * Install feedback modal. kind:
+   * - 'manual'    — no native prompt: why, plus instructions for this
+   *                 browser (iOS Share steps, or desktop browser-menu steps);
+   * - 'dismissed' — the user cancelled the system dialog: honest message,
+   *                 manual steps as a fallback, install buttons stay;
+   * - 'installed' — the system confirmed the install: plain confirmation,
+   *                 no steps, no false success before this point.
+   * Closing returns to whatever was on screen before (menu or settings
+   * stay open underneath); nothing navigates anywhere.
+   */
+  showInstallModal(kind) {
+    const state = getInstallState();
+    const message = $('install-modal-message');
     const help = $('install-help');
-    const title = $('install-help-title');
-    title.textContent = t(ios ? 'settings.installIosTitle' : 'settings.installManual');
-    help.hidden = false;
+    if (kind === 'installed') {
+      message.textContent = t('install.installedMessage');
+      help.hidden = true;
+    } else {
+      message.textContent = t(
+        kind === 'dismissed' ? 'install.dismissedMessage' : 'install.manualMessage',
+      );
+      help.hidden = false;
+      const ios = state.ios;
+      $('install-help-title').textContent = t(
+        ios ? 'settings.installIosTitle' : 'settings.installManual',
+      );
+      $('install-steps-ios').hidden = !ios;
+      $('install-steps-desktop').hidden = ios;
+    }
+    // Capture focus so Close returns the user to the pressed button.
+    this.lastFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.installOverlay.hidden = false;
     this.audio.playSfx('ui');
+    const close = $('btn-install-close');
+    if (close) close.focus({ preventScroll: true });
   }
 
-  hideInstallHelp() {
-    $('install-help').hidden = true;
+  closeInstallModal() {
+    this.installOverlay.hidden = true;
+    if (this.lastFocus && document.contains(this.lastFocus)) {
+      this.lastFocus.focus({ preventScroll: true });
+    }
+  }
+
+  /**
+   * Installed-PWA chrome rules: an installed app already owns the screen,
+   * so the "Back to Universe" link and every fullscreen control (topbar
+   * button, settings row, startup offer) are hidden completely, with no
+   * empty space left. A normal browser tab shows everything as before.
+   * The installed state comes from the single install module.
+   */
+  syncStandaloneVisibility() {
+    const installed = getInstallState().installed;
+    const universe = $('btn-to-universe');
+    if (universe) universe.hidden = installed;
+    document.querySelectorAll('#btn-fullscreen, [data-fullscreen-row]').forEach((el) => {
+      el.hidden = installed;
+    });
+    if (installed && this.fullscreenOfferOverlay) {
+      this.fullscreenOfferOverlay.hidden = true;
+    }
   }
 
   syncInstallButton() {
     const button = $('setting-install');
     const label = $('setting-install-label');
     const state = getInstallState();
-    label.textContent = t(state.installed ? 'settings.installInstalled' : 'settings.install');
-    button.disabled = state.installed;
-    button.classList.toggle('is-installed', state.installed);
-    button.setAttribute('aria-disabled', String(state.installed));
-    if (state.installed) this.hideInstallHelp();
+    // Installed PWA: hide the whole install block (row + help, including
+    // margins) — no disabled button and no empty space. Browser: show it
+    // exactly as before. Sections carry data-device-section.
+    const show = canShowInstall();
+    document.querySelectorAll('.setting-row[data-device-section]').forEach((section) => {
+      section.hidden = !show;
+    });
+    // The help block keeps its own open/closed state while visible; it is
+    // force-closed only in the installed app.
+    const help = $('install-help');
+    if (help) help.hidden = !show ? true : help.hidden;
+    const menuButton = $('btn-menu-install');
+    if (menuButton) menuButton.hidden = !show;
+    if (!show) {
+      this.closeInstallModal();
+      return;
+    }
+    label.textContent = t('settings.install');
+    button.disabled = false;
+    button.classList.remove('is-installed');
+    button.setAttribute('aria-disabled', 'false');
   }
 
   handleLanguageChange() {
@@ -352,6 +449,8 @@ export class UI {
    */
   maybeShowFullscreenOffer() {
     if (this.fullscreenOfferShown) return;
+    // An installed PWA already owns the screen: never offer fullscreen.
+    if (getInstallState().installed) return;
     this.fullscreenOfferShown = true;
     const offer = this.fullscreenOfferOverlay;
     if (!offer) return;
@@ -407,6 +506,7 @@ export class UI {
 
   closeOverlays() {
     this.settingsOverlay.hidden = true;
+    this.installOverlay.hidden = true;
     this.pauseOverlay.hidden = true;
     this.gameoverOverlay.hidden = true;
     this.fullscreenOfferOverlay.hidden = true;

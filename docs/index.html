@@ -4,37 +4,87 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050714" />
-    <meta name="description" content="Cosmic Tetris — космический Тетрис с классической механикой, SRS, HOLD, NEXT и атмосферной музыкой." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Cosmic Tetris" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="icon" type="image/x-icon" href="/cosmic-tetris/build/favicon-xNvDzEBa.ico" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/cosmic-tetris/build/favicon-32x32-BWJdmkLF.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/cosmic-tetris/build/favicon-16x16-BD0D4Bvf.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/cosmic-tetris/build/apple-touch-icon-CgUsMv63.png" />
-    <title>Cosmic Tetris</title>
-    <style>html.i18n-pending body{visibility:hidden}</style>
+    <link rel="icon" type="image/x-icon" href="icons/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+    <title>Cosmic Tetris — Cosmic Block Puzzle</title>
+    <style>html{background:#050714}html.i18n-pending body{visibility:hidden}</style>
+    <noscript><style>html.i18n-pending body{visibility:visible}</style></noscript>
     <script>
-      // Resolve ?lang= before first paint (no flash of the wrong language).
-      // Invalid/missing value -> English. Other URL params are untouched.
-      (function(){try{var v=new URLSearchParams(location.search).get('lang');var l=v&&v.trim().toLowerCase();if(l==='ru'||l==='en'){document.documentElement.lang=l;}else if(v!==null){document.documentElement.lang='en';}}catch(e){}})();
+      // Resolve the UI language before first paint: /ru/ or /en/ segment,
+      // then the saved preference (read-only here), then the browser, then EN.
+      // Also stash the Chromium install prompt until the app module loads.
+      (function () {
+        try {
+          var seg = location.pathname.split('/').filter(Boolean);
+          var lang = null;
+          for (var i = 0; i < seg.length; i++) {
+            var s = seg[i].toLowerCase();
+            if (s === 'ru' || s === 'en') { lang = s; break; }
+          }
+          if (!lang) {
+            try {
+              var saved = JSON.parse(localStorage.getItem('cosmic-tetris:v1') || '{}');
+              if (saved.language === 'ru' || saved.language === 'en') lang = saved.language;
+            } catch (e) {}
+          }
+          if (!lang) {
+            var langs = navigator.languages || [navigator.language || ''];
+            for (var j = 0; j < langs.length; j++) {
+              var primary = String(langs[j] || '').toLowerCase().split('-')[0];
+              if (primary === 'ru' || primary === 'en') { lang = primary; break; }
+            }
+          }
+          document.documentElement.lang = lang || 'en';
+        } catch (e) { document.documentElement.lang = 'en'; }
+        window.addEventListener('beforeinstallprompt', function (event) {
+          event.preventDefault();
+          window.__cosmicInstallPrompt = event;
+        });
+      })();
     </script>
-    <script type="module" crossorigin src="/cosmic-tetris/build/index-B6dldhov.js"></script>
-    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-efbIFHlW.css">
-  <link rel="manifest" href="/cosmic-tetris/manifest.webmanifest"></head>
+    <script type="module" crossorigin src="/cosmic-tetris/build/index-SisymCjc.js"></script>
+    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-RaouMoMl.css">
+  <link rel="manifest" href="/cosmic-tetris/manifest.webmanifest">    <!--seo:start-->
+    <link rel="canonical" href="https://webpolka.github.io/cosmic-tetris/" />
+    <link rel="alternate" hreflang="en" href="https://webpolka.github.io/cosmic-tetris/en/" />
+    <link rel="alternate" hreflang="ru" href="https://webpolka.github.io/cosmic-tetris/ru/" />
+    <link rel="alternate" hreflang="x-default" href="https://webpolka.github.io/cosmic-tetris/" />
+    <meta property="og:title" content="Cosmic Tetris — Cosmic Block Puzzle" />
+    <meta property="og:description" content="Cosmic Tetris is a free cosmic falling-block puzzle in your browser: classic mechanics, SRS rotation, HOLD and NEXT, levels, high score and atmospheric music. Play on desktop and mobile, offline after install." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://webpolka.github.io/cosmic-tetris/" />
+    <meta property="og:image" content="https://webpolka.github.io/cosmic-tetris/images/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:site_name" content="COSMIC TETRIS" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Cosmic Tetris — Cosmic Block Puzzle" />
+    <meta name="twitter:description" content="Cosmic Tetris is a free cosmic falling-block puzzle in your browser: classic mechanics, SRS rotation, HOLD and NEXT, levels, high score and atmospheric music. Play on desktop and mobile, offline after install." />
+    <meta name="twitter:image" content="https://webpolka.github.io/cosmic-tetris/images/og-image.png" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://webpolka.github.io/cosmic-tetris/en/#website","url":"https://webpolka.github.io/cosmic-tetris/en/","name":"COSMIC TETRIS","inLanguage":["en","ru"]},{"@type":"WebApplication","@id":"https://webpolka.github.io/cosmic-tetris/en/#app","url":"https://webpolka.github.io/cosmic-tetris/en/","name":"COSMIC TETRIS","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":"en","description":"Cosmic Tetris is a free cosmic falling-block puzzle in your browser: classic mechanics, SRS rotation, HOLD and NEXT, levels, high score and atmospheric music. Play on desktop and mobile, offline after install.","isPartOf":{"@id":"https://webpolka.github.io/cosmic-tetris/en/#website"}}]}</script>
+    <!--seo:end-->
+    <meta name="description" content="Cosmic Tetris is a free cosmic falling-block puzzle in your browser: classic mechanics, SRS rotation, HOLD and NEXT, levels, high score and atmospheric music. Play on desktop and mobile, offline after install." />
+  </head>
   <body>
     <canvas id="space-background" aria-hidden="true"></canvas>
 
     <div id="app">
       <section id="menu-screen" class="screen menu-screen">
-        <a id="btn-to-universe" class="btn-universe" href="https://webpolka.github.io/cosmic-games/" data-i18n-aria="nav.universe">
+        <a id="btn-to-universe" class="btn-universe" href="https://webpolka.github.io/cosmic-games/" data-i18n-aria="nav.universe" aria-label="Go to Universe">
           <svg class="btn-universe-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M19 12H5M10.5 5.5 4 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <span data-i18n="nav.universe">Go to Universe</span>
         </a>
-        <div id="lang-switch-menu" class="lang-switch menu-lang" role="group" data-i18n-aria="aria.language">
+        <div id="lang-switch-menu" class="lang-switch menu-lang" role="group" data-i18n-aria="aria.language" aria-label="Interface language">
           <button type="button" class="lang-btn" data-lang="ru">RU</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
         </div>
@@ -42,35 +92,39 @@
         <div class="menu-content">
           <img
             class="hero-art"
-            src="images/tetromino-hero.png"
+            src="icons/android-chrome-512x512.png"
             alt=""
-            width="1200"
-            height="648"
+            width="512"
+            height="512"
             decoding="async"
           />
           <div class="title-block">
             <h1>COSMIC <span>TETRIS</span></h1>
-            <p class="tagline" data-i18n="menu.tagline">Классика в глубоком космосе</p>
+            <p class="tagline" data-i18n="menu.tagline">The classic, deep in space</p>
           </div>
 
           <div class="best-score">
-            <span data-i18n="menu.best">ЛУЧШИЙ РЕЗУЛЬТАТ</span>
+            <span data-i18n="menu.best">BEST SCORE</span>
             <strong id="menu-high-score">0</strong>
           </div>
 
           <div class="menu-actions">
-            <button id="btn-start" class="btn btn-primary" data-i18n="menu.play">ИГРАТЬ</button>
+            <button id="btn-start" class="btn btn-primary" data-i18n="menu.play">PLAY</button>
+            <button id="btn-menu-install" class="btn btn-ghost menu-install-btn" type="button">
+              <svg class="icon-svg menu-install-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3v10.5M8.3 10.2 12 13.9l3.7-3.7M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span data-i18n="menu.install">Install app</span>
+            </button>
             <div class="menu-row">
-              <button id="btn-settings" class="btn btn-ghost" data-i18n="menu.settings">НАСТРОЙКИ</button>
+              <button id="btn-settings" class="btn btn-ghost" data-i18n="menu.settings">SETTINGS</button>
               <button id="btn-menu-music" class="btn btn-ghost" aria-pressed="true">
                 МУЗЫКА: ВКЛ
               </button>
             </div>
           </div>
 
-          <p class="keyboard-hint" data-i18n="menu.hint">
-            ← → движение · ↑ вращение · Пробел — сброс · C — HOLD · P — пауза
-          </p>
+          <p class="keyboard-hint" data-i18n="menu.hint">← → Move · ↑ Rotate · Space Hard Drop · C HOLD · P Pause</p>
         </div>
       </section>
 
@@ -80,25 +134,25 @@
           <div class="hud-card">
             <div class="hud-stats">
               <div class="hud-stat">
-                <span class="label" data-i18n="hud.score">СЧЁТ</span>
+                <span class="label" data-i18n="hud.score">SCORE</span>
                 <strong id="hud-score">0</strong>
               </div>
               <div class="hud-stat">
-                <span class="label" data-i18n="hud.highscore">РЕКОРД</span>
+                <span class="label" data-i18n="hud.highscore">BEST</span>
                 <strong id="hud-highscore">0</strong>
               </div>
               <div class="hud-stat">
-                <span class="label" data-i18n="hud.level">УРОВЕНЬ</span>
+                <span class="label" data-i18n="hud.level">LEVEL</span>
                 <strong id="hud-level">1</strong>
               </div>
               <div class="hud-stat">
-                <span class="label" data-i18n="hud.lines">ЛИНИИ</span>
+                <span class="label" data-i18n="hud.lines">LINES</span>
                 <strong id="hud-lines">0</strong>
               </div>
             </div>
           </div>
           <div class="topbar-actions">
-            <button id="btn-pause" class="icon-btn" data-i18n-aria="aria.pause">
+            <button id="btn-pause" class="icon-btn" data-i18n-aria="aria.pause" aria-label="Pause">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
               </svg>
@@ -107,8 +161,8 @@
               id="btn-game-settings"
               class="icon-btn"
               data-i18n-aria="aria.settings"
-              data-i18n-title="settings.title"
-            >
+              data-i18n-title="SETTINGS"
+             aria-label="Settings">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
                 <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.85" />
@@ -118,8 +172,8 @@
               id="btn-fullscreen"
               class="icon-btn"
               data-i18n-aria="aria.fullscreen"
-              data-i18n-title="aria.fullscreen"
-            >
+              data-i18n-title="Fullscreen"
+             aria-label="Fullscreen">
               <svg class="icon-svg fs-expand" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
@@ -134,33 +188,33 @@
           <aside class="side-panel side-left">
             <section class="panel hold-panel">
               <header><span>HOLD</span><kbd>C</kbd></header>
-              <canvas id="hold-canvas" data-i18n-aria="aria.hold"></canvas>
+              <canvas id="hold-canvas" data-i18n-aria="aria.hold" aria-label="Held piece"></canvas>
             </section>
           </aside>
 
           <div class="board-area">
             <div class="board-frame" id="board-frame">
-              <canvas id="board-canvas" data-i18n-aria="aria.board"></canvas>
+              <canvas id="board-canvas" data-i18n-aria="aria.board" aria-label="Game board"></canvas>
               <div id="combo-badge" class="combo-badge" hidden></div>
             </div>
 
             <div class="key-hints-bar" aria-hidden="true">
-              <span><kbd>←</kbd><kbd>→</kbd><span data-i18n="hints.move">движение</span></span>
-              <span><kbd>↓</kbd><span data-i18n="hints.softDrop">мягкое падение</span></span>
-              <span><kbd>↑</kbd><span data-i18n="hints.rotate">вращение</span></span>
-              <span><kbd>Space</kbd><span data-i18n="hints.hardDrop">хард-дроп</span></span>
-              <span><kbd>P</kbd><span data-i18n="hints.pause">пауза</span></span>
+              <span><kbd>←</kbd><kbd>→</kbd><span data-i18n="hints.move">Move</span></span>
+              <span><kbd>↓</kbd><span data-i18n="hints.softDrop">Soft Drop</span></span>
+              <span><kbd>↑</kbd><span data-i18n="hints.rotate">Rotate</span></span>
+              <span><kbd>Space</kbd><span data-i18n="hints.hardDrop">Hard Drop</span></span>
+              <span><kbd>P</kbd><span data-i18n="hints.pause">Pause</span></span>
             </div>
           </div>
 
           <aside class="side-panel side-right">
             <section class="panel next-panel">
               <header><span>NEXT</span></header>
-              <canvas id="next-canvas" data-i18n-aria="aria.next"></canvas>
+              <canvas id="next-canvas" data-i18n-aria="aria.next" aria-label="Next piece"></canvas>
             </section>
-            <div class="level-track" data-i18n-title="level.progress">
+            <div class="level-track" data-i18n-title="Until the next level">
               <div class="level-track-label">
-                <span data-i18n="hud.level">УРОВЕНЬ</span>
+                <span data-i18n="hud.level">LEVEL</span>
                 <strong id="level-text">1</strong>
               </div>
               <div class="level-track-bar"><span id="level-progress"></span></div>
@@ -169,7 +223,7 @@
         </div>
 
         <div class="mobile-hold" id="mobile-hold">
-          <button type="button" id="hold-btn" class="hold-btn" data-i18n-aria="aria.holdButton">
+          <button type="button" id="hold-btn" class="hold-btn" data-i18n-aria="aria.holdButton" aria-label="Hold piece">
             <span class="hold-btn-icon" aria-hidden="true">⇄</span>
             <span class="hold-btn-label" data-i18n="touch.hold">HOLD</span>
           </button>
@@ -188,46 +242,46 @@
 
     <div id="settings-overlay" class="overlay" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-        <h2 id="settings-title" data-i18n="settings.title">НАСТРОЙКИ</h2>
+        <h2 id="settings-title" data-i18n="settings.title">SETTINGS</h2>
         <div class="setting-row">
-          <span data-i18n="settings.music">Музыка</span>
+          <span data-i18n="settings.music">Music</span>
           <button id="setting-music-toggle" class="switch" role="switch" aria-checked="true">ВКЛ</button>
         </div>
         <label class="slider-row">
-          <span data-i18n="settings.musicVolume">Громкость музыки</span>
+          <span data-i18n="settings.musicVolume">Music volume</span>
           <input id="setting-music-volume" type="range" min="0" max="1" step="0.05" value="0.25" />
         </label>
         <div class="setting-row">
-          <span data-i18n="settings.sfx">Звуковые эффекты</span>
+          <span data-i18n="settings.sfx">Sound effects</span>
           <button id="setting-sfx-toggle" class="switch" role="switch" aria-checked="true">ВКЛ</button>
         </div>
         <label class="slider-row">
-          <span data-i18n="settings.sfxVolume">Громкость эффектов</span>
+          <span data-i18n="settings.sfxVolume">Effect volume</span>
           <input id="setting-sfx-volume" type="range" min="0" max="1" step="0.05" value="0.5" />
         </label>
-        <div class="setting-row">
-          <span data-i18n="settings.fullscreen">Полноэкранный режим</span>
+        <div class="setting-row" data-fullscreen-row>
+          <span data-i18n="settings.fullscreen">Fullscreen</span>
           <button id="setting-fullscreen-toggle" class="switch" role="switch" aria-checked="false">ВЫКЛ</button>
         </div>
         <div class="setting-row">
-          <span data-i18n="settings.language">Язык</span>
-          <div id="lang-switch-settings" class="lang-switch lang-switch-inline" role="group" data-i18n-aria="aria.language">
+          <span data-i18n="settings.language">Language</span>
+          <div id="lang-switch-settings" class="lang-switch lang-switch-inline" role="group" data-i18n-aria="aria.language" aria-label="Interface language">
             <button type="button" class="lang-btn" data-lang="ru">RU</button>
             <button type="button" class="lang-btn" data-lang="en">EN</button>
           </div>
         </div>
         <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
-          <span data-i18n="settings.mouseInstructions">Управление мышью</span>
+          <span data-i18n="settings.mouseInstructions">Mouse controls</span>
           <ul style="margin:0;padding-left:18px;font-size:0.78rem;color:var(--muted);line-height:1.6;">
-            <li data-i18n="mouse.click">Клик — Поворот.</li>
-            <li data-i18n="mouse.move">Потянуть влево / вправо — Перемещение.</li>
-            <li data-i18n="mouse.hold">Потянуть вверх — Удержать.</li>
-            <li data-i18n="mouse.softDrop">Потянуть вниз — Ускоренное падение.</li>
-            <li data-i18n="mouse.hardDrop">Быстрый свайп вниз — Мгновенное падение.</li>
+            <li data-i18n="mouse.click">Click — Rotate.</li>
+            <li data-i18n="mouse.move">Drag Left / Right — Move.</li>
+            <li data-i18n="mouse.hold">Drag Up — Hold.</li>
+            <li data-i18n="mouse.softDrop">Drag Down — Soft Drop.</li>
+            <li data-i18n="mouse.hardDrop">Fast Swipe Down — Hard Drop.</li>
           </ul>
         </div>
-        <div class="setting-row setting-row-install">
-          <span data-i18n="settings.install">Установить приложение</span>
+        <div class="setting-row setting-row-install" data-device-section>
+          <span data-i18n="settings.install">Install app</span>
           <button id="setting-install" class="btn btn-primary btn-install" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path
@@ -239,52 +293,84 @@
                 stroke-linejoin="round"
               />
             </svg>
-            <span id="setting-install-label" data-i18n="settings.install">Установить приложение</span>
+            <span id="setting-install-label" data-i18n="settings.install">Install app</span>
           </button>
         </div>
-        <div id="install-help" class="install-help" hidden>
-          <h3 id="install-help-title" data-i18n="settings.installIosTitle">Как установить на iPhone или iPad</h3>
-          <ol class="install-steps">
+        <p class="settings-note" data-i18n="settings.note">Settings are saved on this device.</p>
+        <button id="btn-settings-close" class="btn btn-primary" data-i18n="settings.done">DONE</button>
+      </div>
+    </div>
+
+    <!-- Install help modal: shown when the browser offers no native
+         install prompt (or the user dismissed it). Opened directly from
+         either Install button; closing returns to the previous screen. -->
+    <div id="install-overlay" class="overlay install-overlay" hidden>
+      <div class="modal install-modal" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" aria-describedby="install-modal-message">
+        <h2 id="install-modal-title" data-i18n="install.title">Install Cosmic Tetris</h2>
+        <p id="install-modal-message" class="modal-note install-modal-message"></p>
+        <div id="install-help" class="install-help">
+          <h3 id="install-help-title" data-i18n="settings.installIosTitle">How to install on iPhone or iPad</h3>
+          <ol class="install-steps" id="install-steps-ios">
             <li>
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 15.5V4M8.8 6.8 12 3.6l3.2 3.2M6 10.5V18a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span data-i18n="settings.installStep1">Нажмите «Поделиться» в Safari</span>
+              <span data-i18n="settings.installStep1">Tap Share in Safari</span>
             </li>
             <li>
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" />
                 <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.85" />
               </svg>
-              <span data-i18n="settings.installStep2">Выберите «На экран Домой»</span>
+              <span data-i18n="settings.installStep2">Choose “Add to Home Screen”</span>
             </li>
             <li>
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span data-i18n="settings.installStep3">Нажмите «Добавить»</span>
+              <span data-i18n="settings.installStep3">Tap “Add”</span>
+            </li>
+          </ol>
+          <ol class="install-steps" id="install-steps-desktop" hidden>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 4v4M12 12v4M12 20v.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              </svg>
+              <span data-i18n="install.desktopStep1">Open the browser menu (⋮ or ≡)</span>
+            </li>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3v10.5M8.3 10.2 12 13.9l3.7-3.7M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span data-i18n="install.desktopStep2">Choose “Install Cosmic Tetris” or “Install page as app”</span>
+            </li>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.85" />
+                <path d="M12 8v.01M12 11.5V16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span data-i18n="install.desktopStep3">If this option is missing, installation may be unavailable in the current browser or environment</span>
             </li>
           </ol>
         </div>
-        <p class="settings-note" data-i18n="settings.note">Настройки сохраняются на этом устройстве.</p>
-        <button id="btn-settings-close" class="btn btn-primary" data-i18n="settings.done">ГОТОВО</button>
+        <button id="btn-install-close" class="btn btn-primary" type="button" data-i18n="install.close">CLOSE</button>
       </div>
     </div>
 
     <div id="fullscreen-offer-overlay" class="overlay" hidden>
       <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="fullscreen-offer-title" aria-describedby="fullscreen-offer-message">
-        <h2 id="fullscreen-offer-title" data-i18n="fullscreen.session.title">ПОЛНОЭКРАННЫЙ РЕЖИМ</h2>
-        <p id="fullscreen-offer-message" class="modal-note fullscreen-offer-note" data-i18n="fullscreen.session.message">Играть в полноэкранном режиме удобнее — больше игровое поле и ничего лишнего вокруг.</p>
-        <button id="btn-fullscreen-offer-ok" class="btn btn-primary" type="button" data-i18n="fullscreen.session.ok">ОК</button>
+        <h2 id="fullscreen-offer-title" data-i18n="fullscreen.session.title">FULLSCREEN MODE</h2>
+        <p id="fullscreen-offer-message" class="modal-note fullscreen-offer-note" data-i18n="fullscreen.session.message">Playing in fullscreen mode is more comfortable — a larger playfield and nothing around it.</p>
+        <button id="btn-fullscreen-offer-ok" class="btn btn-primary" type="button" data-i18n="fullscreen.session.ok">OK</button>
       </div>
     </div>
 
     <div id="pause-overlay" class="overlay" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-        <h2 id="pause-title" data-i18n="pause.title">ПАУЗА</h2>
-        <p class="modal-note" data-i18n="pause.note">Галактика ждёт.</p>
-        <button id="btn-resume" class="btn btn-primary" data-i18n="pause.resume">ПРОДОЛЖИТЬ</button>
-        <button id="btn-pause-menu" class="btn btn-ghost" data-i18n="pause.menu">В ГЛАВНОЕ МЕНЮ</button>
+        <h2 id="pause-title" data-i18n="pause.title">PAUSED</h2>
+        <p class="modal-note" data-i18n="pause.note">The galaxy waits.</p>
+        <button id="btn-resume" class="btn btn-primary" data-i18n="pause.resume">RESUME</button>
+        <button id="btn-pause-menu" class="btn btn-ghost" data-i18n="pause.menu">MAIN MENU</button>
       </div>
     </div>
 
@@ -292,20 +378,20 @@
       <div class="modal gameover-modal" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
         <h2 id="gameover-title" class="gameover-title" data-i18n="gameover.title">GAME OVER</h2>
         <div class="result-grid">
-          <div><span data-i18n="result.score">СЧЁТ</span><strong id="result-score">0</strong></div>
-          <div><span data-i18n="result.highscore">РЕКОРД</span><strong id="result-highscore">0</strong></div>
-          <div><span data-i18n="result.lines">ЛИНИИ</span><strong id="result-lines">0</strong></div>
-          <div><span data-i18n="result.level">УРОВЕНЬ</span><strong id="result-level">1</strong></div>
+          <div><span data-i18n="result.score">SCORE</span><strong id="result-score">0</strong></div>
+          <div><span data-i18n="result.highscore">BEST</span><strong id="result-highscore">0</strong></div>
+          <div><span data-i18n="result.lines">LINES</span><strong id="result-lines">0</strong></div>
+          <div><span data-i18n="result.level">LEVEL</span><strong id="result-level">1</strong></div>
         </div>
-        <p id="result-record" class="result-record" data-i18n="result.record" hidden>НОВЫЙ РЕКОРД!</p>
-        <button id="btn-restart" class="btn btn-primary" data-i18n="gameover.again">ИГРАТЬ СНОВА</button>
-        <button id="btn-gameover-menu" class="btn btn-ghost" data-i18n="gameover.menu">В ГЛАВНОЕ МЕНЮ</button>
+        <p id="result-record" class="result-record" data-i18n="result.record" hidden>NEW RECORD!</p>
+        <button id="btn-restart" class="btn btn-primary" data-i18n="gameover.again">PLAY AGAIN</button>
+        <button id="btn-gameover-menu" class="btn btn-ghost" data-i18n="gameover.menu">MAIN MENU</button>
       </div>
     </div>
 
     <div id="update-banner" class="update-banner" hidden>
-      <span data-i18n="update.text">Доступна новая версия Cosmic Tetris.</span>
-      <button id="btn-update" class="btn btn-small" data-i18n="update.button">ОБНОВИТЬ</button>
+      <span data-i18n="update.text">A new version of Cosmic Tetris is available.</span>
+      <button id="btn-update" class="btn btn-small" data-i18n="update.button">UPDATE</button>
     </div>
 
   </body>

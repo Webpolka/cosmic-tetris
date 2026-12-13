@@ -14,11 +14,40 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
     <title>Cosmic Tetris</title>
-    <style>html.i18n-pending body{visibility:hidden}</style>
+    <style>html{background:#050714}html.i18n-pending body{visibility:hidden}</style>
+    <noscript><style>html.i18n-pending body{visibility:visible}</style></noscript>
     <script>
-      // Resolve ?lang= before first paint (no flash of the wrong language).
-      // Invalid/missing value -> English. Other URL params are untouched.
-      (function(){try{var v=new URLSearchParams(location.search).get('lang');var l=v&&v.trim().toLowerCase();if(l==='ru'||l==='en'){document.documentElement.lang=l;}else if(v!==null){document.documentElement.lang='en';}}catch(e){}})();
+      // Resolve the UI language before first paint: /ru/ or /en/ segment,
+      // then the saved preference (read-only here), then the browser, then EN.
+      // Also stash the Chromium install prompt until the app module loads.
+      (function () {
+        try {
+          var seg = location.pathname.split('/').filter(Boolean);
+          var lang = null;
+          for (var i = 0; i < seg.length; i++) {
+            var s = seg[i].toLowerCase();
+            if (s === 'ru' || s === 'en') { lang = s; break; }
+          }
+          if (!lang) {
+            try {
+              var saved = JSON.parse(localStorage.getItem('cosmic-tetris:v1') || '{}');
+              if (saved.language === 'ru' || saved.language === 'en') lang = saved.language;
+            } catch (e) {}
+          }
+          if (!lang) {
+            var langs = navigator.languages || [navigator.language || ''];
+            for (var j = 0; j < langs.length; j++) {
+              var primary = String(langs[j] || '').toLowerCase().split('-')[0];
+              if (primary === 'ru' || primary === 'en') { lang = primary; break; }
+            }
+          }
+          document.documentElement.lang = lang || 'en';
+        } catch (e) { document.documentElement.lang = 'en'; }
+        window.addEventListener('beforeinstallprompt', function (event) {
+          event.preventDefault();
+          window.__cosmicInstallPrompt = event;
+        });
+      })();
     </script>
   </head>
   <body>
@@ -40,10 +69,10 @@
         <div class="menu-content">
           <img
             class="hero-art"
-            src="images/tetromino-hero.png"
+            src="icons/android-chrome-512x512.png"
             alt=""
-            width="1200"
-            height="648"
+            width="512"
+            height="512"
             decoding="async"
           />
           <div class="title-block">
@@ -58,6 +87,12 @@
 
           <div class="menu-actions">
             <button id="btn-start" class="btn btn-primary" data-i18n="menu.play">ИГРАТЬ</button>
+            <button id="btn-menu-install" class="btn btn-ghost menu-install-btn" type="button">
+              <svg class="icon-svg menu-install-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3v10.5M8.3 10.2 12 13.9l3.7-3.7M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span data-i18n="menu.install">Установить приложение</span>
+            </button>
             <div class="menu-row">
               <button id="btn-settings" class="btn btn-ghost" data-i18n="menu.settings">НАСТРОЙКИ</button>
               <button id="btn-menu-music" class="btn btn-ghost" aria-pressed="true">
@@ -203,7 +238,7 @@
           <span data-i18n="settings.sfxVolume">Громкость эффектов</span>
           <input id="setting-sfx-volume" type="range" min="0" max="1" step="0.05" value="0.5" />
         </label>
-        <div class="setting-row">
+        <div class="setting-row" data-fullscreen-row>
           <span data-i18n="settings.fullscreen">Полноэкранный режим</span>
           <button id="setting-fullscreen-toggle" class="switch" role="switch" aria-checked="false">ВЫКЛ</button>
         </div>
@@ -224,7 +259,7 @@
             <li data-i18n="mouse.hardDrop">Быстрый свайп вниз — Мгновенное падение.</li>
           </ul>
         </div>
-        <div class="setting-row setting-row-install">
+        <div class="setting-row setting-row-install" data-device-section>
           <span data-i18n="settings.install">Установить приложение</span>
           <button id="setting-install" class="btn btn-primary btn-install" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -240,9 +275,21 @@
             <span id="setting-install-label" data-i18n="settings.install">Установить приложение</span>
           </button>
         </div>
-        <div id="install-help" class="install-help" hidden>
+        <p class="settings-note" data-i18n="settings.note">Настройки сохраняются на этом устройстве.</p>
+        <button id="btn-settings-close" class="btn btn-primary" data-i18n="settings.done">ГОТОВО</button>
+      </div>
+    </div>
+
+    <!-- Install help modal: shown when the browser offers no native
+         install prompt (or the user dismissed it). Opened directly from
+         either Install button; closing returns to the previous screen. -->
+    <div id="install-overlay" class="overlay install-overlay" hidden>
+      <div class="modal install-modal" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" aria-describedby="install-modal-message">
+        <h2 id="install-modal-title" data-i18n="install.title">Установить Cosmic Tetris</h2>
+        <p id="install-modal-message" class="modal-note install-modal-message"></p>
+        <div id="install-help" class="install-help">
           <h3 id="install-help-title" data-i18n="settings.installIosTitle">Как установить на iPhone или iPad</h3>
-          <ol class="install-steps">
+          <ol class="install-steps" id="install-steps-ios">
             <li>
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 15.5V4M8.8 6.8 12 3.6l3.2 3.2M6 10.5V18a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
@@ -263,9 +310,29 @@
               <span data-i18n="settings.installStep3">Нажмите «Добавить»</span>
             </li>
           </ol>
+          <ol class="install-steps" id="install-steps-desktop" hidden>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 4v4M12 12v4M12 20v.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              </svg>
+              <span data-i18n="install.desktopStep1">Откройте меню браузера (⋮ или ≡)</span>
+            </li>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3v10.5M8.3 10.2 12 13.9l3.7-3.7M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span data-i18n="install.desktopStep2">Выберите «Установить Cosmic Tetris» или «Установить страницу как приложение»</span>
+            </li>
+            <li>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.85" />
+                <path d="M12 8v.01M12 11.5V16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span data-i18n="install.desktopStep3">Если этого пункта нет, установка может быть недоступна в текущем браузере или окружении</span>
+            </li>
+          </ol>
         </div>
-        <p class="settings-note" data-i18n="settings.note">Настройки сохраняются на этом устройстве.</p>
-        <button id="btn-settings-close" class="btn btn-primary" data-i18n="settings.done">ГОТОВО</button>
+        <button id="btn-install-close" class="btn btn-primary" type="button" data-i18n="install.close">ЗАКРЫТЬ</button>
       </div>
     </div>
 
