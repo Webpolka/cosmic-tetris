@@ -48,8 +48,8 @@
         });
       })();
     </script>
-    <script type="module" crossorigin src="/cosmic-tetris/build/index-C1F25xV-.js"></script>
-    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-QreVHGKz.css">
+    <script type="module" crossorigin src="/cosmic-tetris/build/index-B7xUJhML.js"></script>
+    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-BqiNGT7r.css">
   <link rel="manifest" href="/cosmic-tetris/manifest.webmanifest">    <!--seo:start-->
     <link rel="canonical" href="https://webpolka.github.io/cosmic-tetris/ru/" />
     <link rel="alternate" hreflang="en" href="https://webpolka.github.io/cosmic-tetris/en/" />
@@ -364,6 +364,17 @@
         <h2 id="fullscreen-offer-title" data-i18n="fullscreen.session.title">ПОЛНОЭКРАННЫЙ РЕЖИМ</h2>
         <p id="fullscreen-offer-message" class="modal-note fullscreen-offer-note" data-i18n="fullscreen.session.message">Играть в полноэкранном режиме удобнее — больше игровое поле и ничего лишнего вокруг.</p>
         <button id="btn-fullscreen-offer-ok" class="btn btn-primary" type="button" data-i18n="fullscreen.session.ok">ОК</button>
+      </div>
+    </div>
+
+    <div id="newgame-overlay" class="overlay newgame-overlay" hidden>
+      <div class="modal newgame-modal" role="alertdialog" aria-modal="true" aria-labelledby="newgame-title" aria-describedby="newgame-message">
+        <h2 id="newgame-title" data-i18n="game.newGameConfirmTitle">НОВАЯ ИГРА?</h2>
+        <p id="newgame-message" class="modal-note newgame-note" data-i18n="game.newGameConfirm">Начать новую игру? Текущая партия будет потеряна.</p>
+        <div class="newgame-actions">
+          <button id="btn-newgame-cancel" class="btn btn-ghost" type="button" data-i18n="game.newGameCancel">ОТМЕНА</button>
+          <button id="btn-newgame-confirm" class="btn btn-primary" type="button" data-i18n="game.newGame">НОВАЯ ИГРА</button>
+        </div>
       </div>
     </div>
 

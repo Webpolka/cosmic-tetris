@@ -823,6 +823,42 @@ kbd {
   min-height: 48px;
 }
 
+/* New Game confirmation: above the pause overlay so Cancel leaves the paused
+   game untouched underneath. Buttons stack on narrow phones (320 px). */
+.newgame-overlay {
+  z-index: 60;
+}
+
+.newgame-note {
+  margin: 0 0 4px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+}
+
+.newgame-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.newgame-actions .btn {
+  flex: 1 1 0;
+  min-height: 48px;
+}
+
+@media (max-width: 380px) {
+  .newgame-overlay {
+    padding: 12px;
+  }
+
+  .newgame-modal {
+    padding: 18px 14px;
+  }
+
+  .newgame-actions {
+    flex-direction: column;
+  }
+}
+
 .setting-row {
   display: flex;
   align-items: center;

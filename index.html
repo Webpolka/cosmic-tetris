@@ -346,6 +346,17 @@
       </div>
     </div>
 
+    <div id="newgame-overlay" class="overlay newgame-overlay" hidden>
+      <div class="modal newgame-modal" role="alertdialog" aria-modal="true" aria-labelledby="newgame-title" aria-describedby="newgame-message">
+        <h2 id="newgame-title" data-i18n="game.newGameConfirmTitle">НОВАЯ ИГРА?</h2>
+        <p id="newgame-message" class="modal-note newgame-note" data-i18n="game.newGameConfirm">Начать новую игру? Текущая партия будет потеряна.</p>
+        <div class="newgame-actions">
+          <button id="btn-newgame-cancel" class="btn btn-ghost" type="button" data-i18n="game.newGameCancel">ОТМЕНА</button>
+          <button id="btn-newgame-confirm" class="btn btn-primary" type="button" data-i18n="game.newGame">НОВАЯ ИГРА</button>
+        </div>
+      </div>
+    </div>
+
     <div id="pause-overlay" class="overlay" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <h2 id="pause-title" data-i18n="pause.title">ПАУЗА</h2>

@@ -53,6 +53,12 @@ export class UI {
     this.menuNewButton = $('btn-menu-new');
     this.gameoverOverlay = $('gameover-overlay');
     this.installOverlay = $('install-overlay');
+    this.newGameOverlay = $('newgame-overlay');
+    this.newGameCancelButton = $('btn-newgame-cancel');
+    this.newGameConfirmButton = $('btn-newgame-confirm');
+    this.newGameReturnFocus = null;
+    this.newGameResolve = null;
+    this.newGamePromise = null;
     this.lastFocus = null;
     this.updateBanner = $('update-banner');
     this.toastLayer = $('toast-layer');
@@ -133,17 +139,16 @@ export class UI {
       this.engine.stop();
     });
 
-    $('btn-pause-new').addEventListener('click', () => {
+    $('btn-pause-new').addEventListener('click', async (event) => {
+      if (!(await this.confirmNewGame(event.currentTarget))) return;
       this.clearLevelUp();
-      this.audio.playSfx('ui');
-      if (!window.confirm(t('game.newGameConfirm'))) return;
       this.closeOverlays();
       this.onNewGame();
     });
 
-    $('btn-menu-new').addEventListener('click', () => {
+    $('btn-menu-new').addEventListener('click', async (event) => {
       this.audio.unlock();
-      if (!window.confirm(t('game.newGameConfirm'))) return;
+      if (!(await this.confirmNewGame(event.currentTarget))) return;
       this.closeOverlays();
       this.onNewGame();
     });
@@ -205,6 +210,25 @@ export class UI {
     $('setting-install').addEventListener('click', () => this.handleInstallClick());
     $('btn-menu-install').addEventListener('click', () => this.handleInstallClick());
     $('btn-install-close').addEventListener('click', () => this.closeInstallModal());
+    $('btn-newgame-cancel').addEventListener('click', () => this.resolveNewGame(false));
+    $('btn-newgame-confirm').addEventListener('click', () => this.resolveNewGame(true));
+    this.newGameOverlay.addEventListener('click', (event) => {
+      // Backdrop click is Cancel, never a hidden confirm.
+      if (event.target === this.newGameOverlay) this.resolveNewGame(false);
+    });
+    this.newGameOverlay.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      const buttons = [this.newGameCancelButton, this.newGameConfirmButton];
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    });
 
     document.querySelectorAll('[data-lang]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -220,7 +244,10 @@ export class UI {
 
     window.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (!this.installOverlay.hidden) {
+      if (this.newGameResolve) {
+        event.preventDefault();
+        this.resolveNewGame(false);
+      } else if (!this.installOverlay.hidden) {
         event.preventDefault();
         this.closeInstallModal();
       } else if (!this.settingsOverlay.hidden) {
@@ -532,8 +559,47 @@ export class UI {
     if (fresh) fresh.hidden = !saved;
   }
 
-  confirmNewGame() {
-    return window.confirm(t('game.newGameConfirm'));
+  /**
+   * Custom confirmation for New Game, shown in the shared overlay system.
+   * It replaces the native confirm(), which breaks browser fullscreen on
+   * some platforms and does not match the game UI. This dialog lives in
+   * <body> under the fullscreen element (<html>), so opening, cancelling
+   * or confirming it never leaves fullscreen — nothing in this flow calls
+   * exitFullscreen() or re-enters fullscreen. Escape/backdrop = Cancel.
+   * Initial focus is Cancel (the safe choice); on cancel, focus returns to
+   * the button that opened the dialog. On confirm, focus is intentionally
+   * not restored: the game starts and showGame() blurs focus.
+   */
+  confirmNewGame(opener = null) {
+    if (this.newGamePromise) return this.newGamePromise;
+    if (!this.newGameOverlay) return Promise.resolve(false);
+    applyTranslations(this.newGameOverlay);
+    this.newGameReturnFocus =
+      opener instanceof HTMLElement
+        ? opener
+        : document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    this.newGameOverlay.hidden = false;
+    this.audio.playSfx('ui');
+    this.newGamePromise = new Promise((resolve) => {
+      this.newGameResolve = resolve;
+    });
+    if (this.newGameCancelButton) this.newGameCancelButton.focus({ preventScroll: true });
+    return this.newGamePromise;
+  }
+
+  resolveNewGame(confirmed) {
+    const resolve = this.newGameResolve;
+    if (!resolve) return;
+    this.newGameResolve = null;
+    this.newGamePromise = null;
+    if (this.newGameOverlay) this.newGameOverlay.hidden = true;
+    if (!confirmed && this.newGameReturnFocus && document.contains(this.newGameReturnFocus)) {
+      this.newGameReturnFocus.focus({ preventScroll: true });
+    }
+    this.newGameReturnFocus = null;
+    resolve(Boolean(confirmed));
   }
 
   showGame() {
@@ -553,6 +619,9 @@ export class UI {
   }
 
   closeOverlays() {
+    // A programmatic close (e.g. starting the new game) must not leave a
+    // pending confirmation behind: cancel it instead of hanging callers.
+    if (this.newGameResolve) this.resolveNewGame(false);
     this.settingsOverlay.hidden = true;
     this.installOverlay.hidden = true;
     this.pauseOverlay.hidden = true;

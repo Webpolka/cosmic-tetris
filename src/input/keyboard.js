@@ -29,6 +29,14 @@ function isSettingsDialogOpen() {
   return Boolean(overlay) && !overlay.hidden;
 }
 
+/** The New Game confirmation is modal too. Without this guard its Escape
+ *  key would toggle pause (this listener runs before the UI handler), and
+ *  arrows/space could reach the paused engine behind the dialog. */
+function isNewGameDialogOpen() {
+  const overlay = document.getElementById('newgame-overlay');
+  return Boolean(overlay) && !overlay.hidden;
+}
+
 export class KeyboardInput {
   constructor(engine) {
     this.engine = engine;
@@ -70,6 +78,7 @@ export class KeyboardInput {
   onKeyDown(event) {
     if (isTextInput(event.target)) return;
     if (isSettingsDialogOpen()) return;
+    if (isNewGameDialogOpen()) return;
     const action = KEY_ACTIONS[event.code];
     if (!action) return;
 

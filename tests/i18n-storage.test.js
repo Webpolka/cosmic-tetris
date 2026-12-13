@@ -155,6 +155,17 @@ describe('language resolution', () => {
     setLanguage('en');
   });
 
+  it('has the new game confirmation strings in both languages', () => {
+    expect(DICTIONARIES.en['game.newGame']).toBe('NEW GAME');
+    expect(DICTIONARIES.ru['game.newGame']).toBe('НОВАЯ ИГРА');
+    expect(DICTIONARIES.en['game.newGameConfirmTitle']).toBeTruthy();
+    expect(DICTIONARIES.ru['game.newGameConfirmTitle']).toBeTruthy();
+    expect(DICTIONARIES.en['game.newGameConfirm']).toContain('lost');
+    expect(DICTIONARIES.ru['game.newGameConfirm']).toContain('потеряна');
+    expect(DICTIONARIES.en['game.newGameCancel']).toBe('CANCEL');
+    expect(DICTIONARIES.ru['game.newGameCancel']).toBe('ОТМЕНА');
+  });
+
   it('has the install modal strings in both languages', () => {
     expect(DICTIONARIES.en['install.title']).toBe('Install Cosmic Tetris');
     expect(DICTIONARIES.ru['install.title']).toBe('Установить Cosmic Tetris');
