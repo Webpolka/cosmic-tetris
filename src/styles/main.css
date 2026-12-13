@@ -1143,24 +1143,71 @@ kbd {
 .update-banner {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + var(--safe-bottom));
+  bottom: calc(12px + var(--safe-bottom));
   transform: translateX(-50%);
+  /* Roomy bar: nearly edge to edge on phones, capped on large screens. */
+  width: min(calc(100vw - 24px), 560px);
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 9px 12px 9px 18px;
-  border-radius: 999px;
+  gap: 16px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 20px;
   border: 1px solid var(--border-bright);
-  background: rgba(9, 16, 36, 0.95);
+  background: rgba(9, 16, 36, 0.96);
+  backdrop-filter: blur(10px);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  font-size: 0.74rem;
-  color: var(--muted);
-  max-width: min(92vw, 460px);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #cbdcf5;
 }
 
 .update-banner[hidden] {
   display: none;
+}
+
+/* Text takes the free space and wraps; the button never shrinks. */
+.update-banner > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.update-banner #btn-update {
+  flex: 0 0 auto;
+  min-width: 118px;
+  min-height: 44px;
+  padding: 0.65em 1.2em;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* Narrow phones: stack the text above a full-width button. */
+@media (max-width: 480px) {
+  .update-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .update-banner #btn-update {
+    width: 100%;
+  }
+}
+
+/* Short landscape screens stay in one row so the bar stays low. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .update-banner {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+  }
+
+  .update-banner #btn-update {
+    width: auto;
+  }
 }
 
 /* ---------- Animations ---------- */
