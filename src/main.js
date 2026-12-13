@@ -63,7 +63,7 @@ const holdRenderer = new PreviewRenderer(document.getElementById('hold-canvas'))
 
 const keyboard = new KeyboardInput(engine);
 const mouse = new MouseControls(engine, boardCanvas);
-const touch = new TouchControls(engine, boardCanvas, document.getElementById('hold-btn'));
+const touch = new TouchControls(engine, boardCanvas, null);
 
 // KeyboardInput and MouseControls attach their own global listeners in their
 // constructors, so both input methods are available at the same time.
@@ -110,6 +110,7 @@ function startNewGame() {
   engine.start();
   settings.run = engine.serializeRun();
   saveSettings(settings);
+  if (ui) ui.syncStartButton();
   resizeAll();
   lastTime = performance.now();
 }
@@ -161,11 +162,13 @@ ui = new UI({
   engine,
   audio,
   settings,
+  hasSavedGame: () => Boolean(settings.run),
   onChange: () => saveSettings(settings, { force: true }),
   mouseControls: mouse,
   onStart: startGame,
   onMenu: goMenu,
   onRestart: startNewGame,
+  onNewGame: startNewGame,
 });
 
 ui.showMenu();

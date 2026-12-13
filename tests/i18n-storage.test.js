@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_LANGUAGE,
   DICTIONARIES,
+  UNIVERSE_BASE,
+  bindUniverseLink,
+  buildUniverseUrl,
+  getLanguage,
   languageFromBrowser,
   languageFromPath,
   pathForLanguage,
   resolveInitialLanguage,
+  setLanguage,
   t,
 } from '../src/i18n/i18n.js';
 import {
@@ -86,6 +91,68 @@ describe('language resolution', () => {
     expect(t('nav.universe')).toBe('Go to Universe');
     expect(t('menu.install')).toBe('Install app');
     expect(DICTIONARIES.ru['menu.install']).toBe('Установить приложение');
+  });
+
+  it('builds the Universe return URL from the actual current language', () => {
+    setLanguage('en');
+    expect(buildUniverseUrl()).toBe('https://webpolka.github.io/cosmic-games/en/');
+    setLanguage('ru');
+    expect(buildUniverseUrl()).toBe('https://webpolka.github.io/cosmic-games/ru/');
+    // A stale segment or an old ?lang= in the static base is replaced,
+    // never kept, and no query string is ever generated.
+    expect(buildUniverseUrl('https://webpolka.github.io/cosmic-games/en/?lang=en')).toBe(
+      'https://webpolka.github.io/cosmic-games/ru/',
+    );
+    expect(buildUniverseUrl('https://webpolka.github.io/cosmic-games/?lang=ru')).toBe(
+      'https://webpolka.github.io/cosmic-games/ru/',
+    );
+    setLanguage('en');
+    expect(buildUniverseUrl('https://webpolka.github.io/cosmic-games/ru/')).toBe(
+      'https://webpolka.github.io/cosmic-games/en/',
+    );
+    expect(buildUniverseUrl()).not.toContain('?lang=');
+    expect(buildUniverseUrl(UNIVERSE_BASE)).toBe('https://webpolka.github.io/cosmic-games/en/');
+  });
+
+  it('keeps the Universe link on the current language through switches and clicks', () => {
+    const listeners = new Map();
+    const link = {
+      dataset: {},
+      attrs: new Map([['href', 'https://webpolka.github.io/cosmic-games/']]),
+      getAttribute(name) {
+        return this.attrs.get(name) || null;
+      },
+      setAttribute(name, value) {
+        this.attrs.set(name, value);
+      },
+      addEventListener(name, fn) {
+        listeners.set(name, fn);
+      },
+    };
+    // Direct /ru/ entry: language from the path segment wins, whatever
+    // the saved preference or browser language said before.
+    setLanguage(resolveInitialLanguage({ pathname: '/cosmic-tetris/ru/', savedLanguage: 'en', browserLanguage: 'en-US' }));
+    expect(getLanguage()).toBe('ru');
+    expect(localStorage.getItem('cosmic-universe-lang')).toBeNull();
+    bindUniverseLink(link);
+    expect(link.attrs.get('href')).toBe('https://webpolka.github.io/cosmic-games/ru/');
+    expect(localStorage.getItem('cosmic-universe-lang')).toBe('ru');
+    // Switching language inside the game updates the return URL at once.
+    setLanguage('en');
+    expect(link.attrs.get('href')).toBe('https://webpolka.github.io/cosmic-games/en/');
+    expect(localStorage.getItem('cosmic-universe-lang')).toBe('en');
+    // The click handler rebuilds again, so Back/Forward or any missed
+    // update can never send the player to the wrong language version.
+    setLanguage('ru');
+    listeners.get('click')();
+    expect(link.attrs.get('href')).toBe('https://webpolka.github.io/cosmic-games/ru/');
+    // Direct /en/ entry returns to the English Universe.
+    setLanguage(resolveInitialLanguage({ pathname: '/cosmic-tetris/en/', savedLanguage: 'ru', browserLanguage: 'ru-RU' }));
+    expect(getLanguage()).toBe('en');
+    listeners.get('click')();
+    expect(link.attrs.get('href')).toBe('https://webpolka.github.io/cosmic-games/en/');
+    expect(localStorage.getItem('cosmic-universe-lang')).toBe('en');
+    setLanguage('en');
   });
 
   it('has the install modal strings in both languages', () => {

@@ -1,6 +1,7 @@
 import { formatScore } from '../storage/storage.js';
 import {
   applyTranslations,
+  bindUniverseLink,
   clearLabelText,
   getLanguage,
   getLocale,
@@ -23,7 +24,7 @@ const $ = (id) => document.getElementById(id);
 const FULLSCREEN_OFFER_SESSION_KEY = 'cosmic-tetris:fullscreen-offer:v1';
 
 export class UI {
-  constructor({ engine, audio, settings, onChange, onControlModeChange, mouseControls, onStart, onMenu, onRestart }) {
+  constructor({ engine, audio, settings, hasSavedGame, onChange, onControlModeChange, mouseControls, onStart, onMenu, onRestart, onNewGame }) {
     this.engine = engine;
     this.audio = audio;
     this.settings = settings;
@@ -33,6 +34,13 @@ export class UI {
     this.onStart = onStart;
     this.onMenu = onMenu;
     this.onRestart = onRestart;
+    this.onNewGame = onNewGame || onRestart || (() => {});
+    this.hasSavedGame = hasSavedGame || (() => false);
+
+    // The return link carries the language segment of the game right
+    // now (/cosmic-games/ru/ or /cosmic-games/en/), rebuilt on every
+    // language change and click — never a segment-less root URL.
+    bindUniverseLink($('btn-to-universe'));
 
     this.menuScreen = $('menu-screen');
     this.gameScreen = $('game-screen');
@@ -40,6 +48,9 @@ export class UI {
     this.fullscreenOfferShown = false;
     this.pauseOverlay = $('pause-overlay');
     this.settingsOverlay = $('settings-overlay');
+    this.settingsBackButton = $('btn-settings-back');
+    this.pauseNewButton = $('btn-pause-new');
+    this.menuNewButton = $('btn-menu-new');
     this.gameoverOverlay = $('gameover-overlay');
     this.installOverlay = $('install-overlay');
     this.lastFocus = null;
@@ -120,6 +131,26 @@ export class UI {
       this.closeOverlays();
       this.onMenu();
       this.engine.stop();
+    });
+
+    $('btn-pause-new').addEventListener('click', () => {
+      this.clearLevelUp();
+      this.audio.playSfx('ui');
+      if (!window.confirm(t('game.newGameConfirm'))) return;
+      this.closeOverlays();
+      this.onNewGame();
+    });
+
+    $('btn-menu-new').addEventListener('click', () => {
+      this.audio.unlock();
+      if (!window.confirm(t('game.newGameConfirm'))) return;
+      this.closeOverlays();
+      this.onNewGame();
+    });
+
+    $('btn-settings-back').addEventListener('click', () => {
+      this.audio.playSfx('ui');
+      this.closeSettings();
     });
 
     $('btn-restart').addEventListener('click', () => {
@@ -365,6 +396,10 @@ export class UI {
   }
 
   handleLanguageChange() {
+    // bindUniverseLink already refreshes the href via onLanguageChange;
+    // rebuild here too, so switching language before the return click
+    // is reflected even if a listener order ever changes.
+    bindUniverseLink($('btn-to-universe'));
     this.syncLanguageButtons();
     this.syncInstallButton();
     this.updateMusicButtons();
@@ -434,6 +469,7 @@ export class UI {
   showMenu() {
     this.menuScreen.hidden = false;
     this.gameScreen.hidden = true;
+    this.syncStartButton();
     $('menu-high-score').textContent = formatScore(this.engine.highScore, getLocale());
     this.closeOverlays();
     this.settingsOrigin = null;
@@ -486,6 +522,18 @@ export class UI {
     }
     if (this.fullscreenOfferOverlay) this.fullscreenOfferOverlay.hidden = true;
     if (!isFullscreen()) await this.toggleFullscreen();
+  }
+
+  syncStartButton() {
+    const saved = this.hasSavedGame();
+    const start = $('btn-start');
+    const fresh = $('btn-menu-new');
+    if (start) start.textContent = t(saved ? 'menu.resume' : 'menu.play');
+    if (fresh) fresh.hidden = !saved;
+  }
+
+  confirmNewGame() {
+    return window.confirm(t('game.newGameConfirm'));
   }
 
   showGame() {

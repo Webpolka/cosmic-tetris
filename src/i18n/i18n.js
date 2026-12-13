@@ -12,6 +12,9 @@ export const DICTIONARIES = {
     'menu.tagline': 'Классика в глубоком космосе',
     'menu.best': 'ЛУЧШИЙ РЕЗУЛЬТАТ',
     'menu.play': 'ИГРАТЬ',
+    'game.newGame': 'НОВАЯ ИГРА',
+    'game.newGameConfirm': 'Начать новую игру? Текущая партия будет потеряна.',
+    'menu.resume': 'ПРОДОЛЖИТЬ',
     'menu.settings': 'НАСТРОЙКИ',
     'menu.musicOn': 'МУЗЫКА: ВКЛ',
     'menu.musicOff': 'МУЗЫКА: ВЫКЛ',
@@ -78,6 +81,7 @@ export const DICTIONARIES = {
     'install.installedMessage': 'Приложение установлено. Теперь Cosmic Tetris можно открыть с домашнего экрана или из меню приложений.',
     'settings.note': 'Настройки сохраняются на этом устройстве.',
     'settings.done': 'ГОТОВО',
+    'settings.back': 'Назад',
 
     'switch.on': 'ВКЛ',
     'switch.off': 'ВЫКЛ',
@@ -125,6 +129,9 @@ export const DICTIONARIES = {
     'menu.tagline': 'The classic, deep in space',
     'menu.best': 'BEST SCORE',
     'menu.play': 'PLAY',
+    'game.newGame': 'NEW GAME',
+    'game.newGameConfirm': 'Start a new game? Your current game will be lost.',
+    'menu.resume': 'RESUME',
     'menu.settings': 'SETTINGS',
     'menu.musicOn': 'MUSIC: ON',
     'menu.musicOff': 'MUSIC: OFF',
@@ -191,6 +198,7 @@ export const DICTIONARIES = {
     'install.installedMessage': 'The app is installed. You can now open Cosmic Tetris from your home screen or app menu.',
     'settings.note': 'Settings are saved on this device.',
     'settings.done': 'DONE',
+    'settings.back': 'Back',
 
     'switch.on': 'ON',
     'switch.off': 'OFF',
@@ -233,6 +241,12 @@ export const DICTIONARIES = {
 };
 
 const LOCALES = { ru: 'ru-RU', en: 'en-US' };
+
+// Cosmic Universe lives under its own GitHub Pages project path. The
+// return link always carries the language segment active right now
+// (`/cosmic-games/ru/` or `/cosmic-games/en/`), never `?lang=`.
+export const UNIVERSE_BASE = 'https://webpolka.github.io/cosmic-games/';
+const UNIVERSE_LANG_STORAGE_KEY = 'cosmic-universe-lang';
 
 export const LANGUAGES = Object.freeze(Object.keys(DICTIONARIES));
 /** English is the Cosmic Games default. The initial language comes from
@@ -302,6 +316,67 @@ export function getLanguage() {
   return language;
 }
 
+/**
+ * Cosmic Universe URL for the language active at the moment of the call,
+ * as a path segment (`/cosmic-games/ru/` or `/cosmic-games/en/`). Any
+ * `lang` query parameter from an old link is dropped, never generated;
+ * a language segment already present in `base` is replaced. The base
+ * path comes from `base` (the link's static href), so GitHub Pages
+ * project hosting and local roots both keep working.
+ */
+export function buildUniverseUrl(base = UNIVERSE_BASE) {
+  const lang = LANGUAGES.includes(language) ? language : DEFAULT_LANGUAGE;
+  try {
+    const origin =
+      typeof window !== 'undefined' && window.location ? window.location.href : undefined;
+    const url = new URL(base, origin);
+    url.searchParams.delete('lang');
+    url.hash = '';
+    const segments = url.pathname.split('/').filter(Boolean);
+    const index = segments.findIndex((part) => LANGUAGES.includes(part.trim().toLowerCase()));
+    if (index >= 0) segments[index] = lang;
+    else segments.push(lang);
+    url.pathname = `/${segments.join('/')}/`;
+    return url.href;
+  } catch {
+    const clean = String(base || UNIVERSE_BASE).split(/[?#]/)[0];
+    const parts = clean.split('/').filter(Boolean);
+    const index = parts.findIndex((part) => LANGUAGES.includes(part.trim().toLowerCase()));
+    if (index >= 0) parts[index] = lang;
+    else parts.push(lang);
+    return `/${parts.join('/')}/`;
+  }
+}
+
+/**
+ * Bind a "Back to Universe" link: rebuild its href from the actual
+ * current UI language at bind time, on every language change, and
+ * again in the click handler, so an in-place language switch (or a
+ * Back/Forward navigation) is always reflected. Navigation stays the
+ * link's plain default — no preventDefault, no window.open. Binding
+ * also records the current language under the shared
+ * `cosmic-universe-lang` key (the same key Cosmic Universe reads), so
+ * the segment-less root copy and any stored-language fallback in the
+ * Universe agree with the language the player is actually using.
+ */
+export function bindUniverseLink(el, base) {
+  if (!el || el.dataset.universeBound) return;
+  el.dataset.universeBound = 'true';
+  const staticBase = base || el.getAttribute('href') || UNIVERSE_BASE;
+  const refresh = () => {
+    const lang = LANGUAGES.includes(language) ? language : DEFAULT_LANGUAGE;
+    try {
+      localStorage.setItem(UNIVERSE_LANG_STORAGE_KEY, lang);
+    } catch {
+      /* storage may be unavailable (private mode) */
+    }
+    el.setAttribute('href', buildUniverseUrl(staticBase));
+  };
+  refresh();
+  onLanguageChange(refresh);
+  el.addEventListener('click', refresh);
+}
+
 export function getLocale() {
   return LOCALES[language] || LOCALES[DEFAULT_LANGUAGE];
 }
@@ -318,7 +393,12 @@ export function t(key, vars = null) {
 }
 
 /** Fills every element tagged with data-i18n / data-i18n-aria / data-i18n-title. */
-export function applyTranslations(root = document) {
+export function applyTranslations(root) {
+  // No DOM (unit tests in Node): nothing to repaint, but setLanguage
+  // must still notify listeners so bindings like the Universe link
+  // stay in sync.
+  if (typeof document === 'undefined') return;
+  root = root || document;
   root.querySelectorAll('[data-i18n]').forEach((element) => {
     element.textContent = t(element.dataset.i18n);
   });

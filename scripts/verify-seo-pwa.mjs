@@ -28,7 +28,7 @@
  *   node scripts/verify-seo-pwa.mjs
  */
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { DICTIONARIES } from '../src/i18n/i18n.js';
 
@@ -176,6 +176,8 @@ try {
   check('old hero image removed', !existsSync('docs/images/tetromino-hero.png'));
   check('root page uses unified T emblem', readFileSync('docs/index.html', 'utf8').includes('icons/android-chrome-512x512.png'));
   check('menu + settings install buttons exist, universe/fullscreen hooks present', readFileSync('docs/index.html', 'utf8').includes('id="btn-menu-install"') && readFileSync('docs/index.html', 'utf8').includes('id="setting-install"') && readFileSync('docs/index.html', 'utf8').includes('id="btn-to-universe"') && readFileSync('docs/index.html', 'utf8').includes('data-fullscreen-row'));
+  check('universe return link carries the page language in root/en/ru copies', readFileSync('docs/index.html', 'utf8').includes('href="https://webpolka.github.io/cosmic-games/en/"') && readFileSync('docs/en/index.html', 'utf8').includes('href="https://webpolka.github.io/cosmic-games/en/"') && readFileSync('docs/ru/index.html', 'utf8').includes('href="https://webpolka.github.io/cosmic-games/ru/"') && !readFileSync('docs/ru/index.html', 'utf8').includes('href="https://webpolka.github.io/cosmic-games/"'));
+  check('universe link rebuilds from the current language at runtime (built JS)', (() => { const js = readdirSync('docs/build').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`docs/build/${f}`, 'utf8')).join('\n'); return js.includes('cosmic-universe-lang') && js.includes('cosmic-games/'); })());
   check('install modal present in root/ru/en pages', ['docs/index.html', 'docs/en/index.html', 'docs/ru/index.html'].every((p) => { const h = readFileSync(p, 'utf8'); return h.includes('id="install-overlay"') && h.includes('id="btn-install-close"') && h.includes('install-modal-message'); }));
   check('install modal localized titles', readFileSync('docs/ru/index.html', 'utf8').includes('Установить Cosmic Tetris') && readFileSync('docs/en/index.html', 'utf8').includes('Install Cosmic Tetris'));
   check('settings no longer embeds the install help block', !readFileSync('docs/index.html', 'utf8').split('id="settings-overlay"')[1].split('id="install-overlay"')[0].includes('id="install-help"'));

@@ -48,8 +48,8 @@
         });
       })();
     </script>
-    <script type="module" crossorigin src="/cosmic-tetris/build/index-SisymCjc.js"></script>
-    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-RaouMoMl.css">
+    <script type="module" crossorigin src="/cosmic-tetris/build/index-BXWUnSFh.js"></script>
+    <link rel="stylesheet" crossorigin href="/cosmic-tetris/build/index-oYl5H-Ul.css">
   <link rel="manifest" href="/cosmic-tetris/manifest.webmanifest">    <!--seo:start-->
     <link rel="canonical" href="https://webpolka.github.io/cosmic-tetris/en/" />
     <link rel="alternate" hreflang="en" href="https://webpolka.github.io/cosmic-tetris/en/" />
@@ -78,7 +78,7 @@
 
     <div id="app">
       <section id="menu-screen" class="screen menu-screen">
-        <a id="btn-to-universe" class="btn-universe" href="https://webpolka.github.io/cosmic-games/" data-i18n-aria="nav.universe" aria-label="Go to Universe">
+        <a id="btn-to-universe" class="btn-universe" href="https://webpolka.github.io/cosmic-games/en/" data-i18n-aria="nav.universe" aria-label="Go to Universe">
           <svg class="btn-universe-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M19 12H5M10.5 5.5 4 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -110,6 +110,7 @@
 
           <div class="menu-actions">
             <button id="btn-start" class="btn btn-primary" data-i18n="menu.play">PLAY</button>
+            <button id="btn-menu-new" class="btn btn-ghost" type="button" data-i18n="game.newGame" hidden>NEW GAME</button>
             <button id="btn-menu-install" class="btn btn-ghost menu-install-btn" type="button">
               <svg class="icon-svg menu-install-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 3v10.5M8.3 10.2 12 13.9l3.7-3.7M4.5 16.5v2A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
@@ -222,12 +223,6 @@
           </aside>
         </div>
 
-        <div class="mobile-hold" id="mobile-hold">
-          <button type="button" id="hold-btn" class="hold-btn" data-i18n-aria="aria.holdButton" aria-label="Hold piece">
-            <span class="hold-btn-icon" aria-hidden="true">⇄</span>
-            <span class="hold-btn-label" data-i18n="touch.hold">HOLD</span>
-          </button>
-        </div>
       </section>
     </div>
 
@@ -242,7 +237,14 @@
 
     <div id="settings-overlay" class="overlay" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-        <h2 id="settings-title" data-i18n="settings.title">SETTINGS</h2>
+        <div class="settings-head">
+          <button id="btn-settings-back" class="icon-btn btn-back" type="button" data-i18n-aria="settings.back" aria-label="Back">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M19 12H5M10.5 5.5 4 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <h2 id="settings-title" data-i18n="settings.title">SETTINGS</h2>
+        </div>
         <div class="setting-row">
           <span data-i18n="settings.music">Music</span>
           <button id="setting-music-toggle" class="switch" role="switch" aria-checked="true">ВКЛ</button>
@@ -370,6 +372,7 @@
         <h2 id="pause-title" data-i18n="pause.title">PAUSED</h2>
         <p class="modal-note" data-i18n="pause.note">The galaxy waits.</p>
         <button id="btn-resume" class="btn btn-primary" data-i18n="pause.resume">RESUME</button>
+        <button id="btn-pause-new" class="btn btn-primary" data-i18n="game.newGame">NEW GAME</button>
         <button id="btn-pause-menu" class="btn btn-ghost" data-i18n="pause.menu">MAIN MENU</button>
       </div>
     </div>

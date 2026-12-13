@@ -777,6 +777,25 @@ kbd {
   animation: rise-in 0.25s ease both;
 }
 
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-head h2 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+}
+
+.btn-back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+}
+
 .modal h2 {
   margin: 0 0 4px;
   text-align: center;
@@ -867,41 +886,51 @@ kbd {
   flex: none;
 }
 
+@media (max-width: 860px), (pointer: coarse) {
+  .keyboard-hint {
+    display: none;
+  }
+  .mobile-hold {
+    display: none !important;
+  }
+}
+
 @media (max-width: 720px), (pointer: coarse) {
   .setting-row.setting-row-install,
   .setting-row:has(.btn-install) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    padding: 6px 8px;
+    gap: 6px;
   }
 
   .setting-row.setting-row-install > span:first-child,
   .setting-row:has(.btn-install) > span:first-child {
-    text-align: center;
+    font-size: 0.74rem;
   }
 
   .btn-install {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: normal;
-    min-height: 52px;
-    padding: 0.7em 0.9em;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0.45em 0.8em;
+    font-size: 0.74rem;
   }
 
   .btn-install .icon-svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
   }
 
   .btn-install span {
-    text-align: center;
-    line-height: 1.25;
-    max-width: 100%;
-    overflow-wrap: anywhere;
+    text-align: left;
+  }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .modal {
+    gap: 8px;
+  }
+  .setting-row {
+    padding: 7px 10px;
   }
 }
 
@@ -1436,7 +1465,7 @@ kbd {
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 860px),
        (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
   .game-screen {
-    padding-right: 172px;
+    padding-right: 8px;
     padding-left: 8px;
     gap: 2px;
   }
@@ -1501,12 +1530,7 @@ kbd {
   }
 
   .mobile-hold {
-    position: fixed;
-    right: 8px;
-    bottom: calc(8px + var(--safe-bottom));
-    width: 156px;
-    padding: 0;
-    z-index: 20;
+    display: none !important;
   }
 
   .hold-btn {

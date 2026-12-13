@@ -121,6 +121,15 @@ function translateBody(html, locale) {
     if (!dict[key] || /<[^>]*>/.test(_text || '')) return m;
     return `${open}${escText(dict[key])}${close}`;
   });
+  // "Back to Universe" must name this copy's language even before JS
+  // runs (createElement hrefs, no-JS visitors, crawlers): rewrite the
+  // segment-less static href to /cosmic-games/<locale>/. At runtime
+  // bindUniverseLink() rebuilds it from the actual current language,
+  // so an in-place switch or Back/Forward still wins.
+  html = html.replace(
+    /(<a\b[^>]*\bid="btn-to-universe"[^>]*\bhref=")https:\/\/webpolka\.github\.io\/cosmic-games\/?("[^>]*>)/g,
+    `$1https://webpolka.github.io/cosmic-games/${locale}/$2`,
+  );
   return html;
 }
 
