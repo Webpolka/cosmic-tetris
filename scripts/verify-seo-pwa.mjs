@@ -159,7 +159,7 @@ try {
   let manifest = null;
   try { manifest = JSON.parse(mf.text); } catch { manifest = null; }
   check('manifest 200 + parses', mf.status === 200 && Boolean(manifest), `${mf.status}`);
-  check('manifest identity/display/scope unchanged', manifest?.name === 'Cosmic Tetris' && manifest?.id === './' && manifest?.display === 'standalone' && manifest?.orientation === 'any' && manifest?.scope === './' && manifest?.start_url === './' && manifest?.lang === 'en');
+  check('manifest identity/display/scope unchanged', manifest?.name === 'Tetris' && manifest?.short_name === 'Tetris' && manifest?.id === './' && manifest?.display === 'standalone' && manifest?.orientation === 'any' && manifest?.scope === './' && manifest?.start_url === './' && manifest?.lang === 'en');
   const iconBy = (sizes, purpose) => manifest?.icons?.find((i) => i.sizes === sizes && (purpose ? i.purpose === purpose : !i.purpose || i.purpose === 'any'));
   check('manifest icons: any 192 + any 512', Boolean(iconBy('192x192')) && Boolean(iconBy('512x512', 'any')));
   check('manifest icons: separate maskable 512 + apple 180', manifest?.icons?.some((i) => i.sizes === '512x512' && i.purpose === 'maskable' && i.src.includes('maskable')) && manifest?.icons?.some((i) => i.sizes === '180x180' && i.src.includes('apple-touch-icon')));

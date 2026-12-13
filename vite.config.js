@@ -236,8 +236,8 @@ export default defineConfig({
         id: './',
         start_url: './',
         scope: './',
-        name: 'Cosmic Tetris',
-        short_name: 'Cosmic Tetris',
+        name: 'Tetris',
+        short_name: 'Tetris',
         description:
           'Космический Тетрис: классическая механика, SRS-вращение, HOLD, NEXT и музыка далёких галактик.',
         lang: 'en',
