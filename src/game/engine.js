@@ -450,7 +450,7 @@ export class TetrisEngine {
     return this.serializeRun();
   }
 
-  restoreRun(snapshot) {
+  restoreRun(snapshot, { startActive = false } = {}) {
     if (!snapshot || typeof snapshot !== 'object' || snapshot.version !== 1) return false;
     if (!Array.isArray(snapshot.board) || snapshot.board.length !== this.board.rows) return false;
     for (const row of snapshot.board) {
@@ -494,7 +494,7 @@ export class TetrisEngine {
     this.softDropSources = new Set(
       Array.isArray(snapshot.softDropSources) ? snapshot.softDropSources.filter((source) => typeof source === 'string' && source) : [],
     );
-    this.state = snapshot.state === 'paused' ? 'paused' : 'playing';
+    this.state = snapshot.state === 'paused' && !startActive ? 'paused' : 'playing';
     this.softDrop = Boolean(snapshot.softDrop) && this.softDropSources.size > 0 && this.state === 'playing';
     this.lastActionWasRotation = Boolean(snapshot.lastActionWasRotation);
     this.clearRows = Array.isArray(snapshot.clearRows) ? snapshot.clearRows.slice() : [];
@@ -511,12 +511,12 @@ export class TetrisEngine {
     return true;
   }
 
-  loadRun(snapshot) {
-    return this.restoreRun(snapshot);
+  loadRun(snapshot, options) {
+    return this.restoreRun(snapshot, options);
   }
 
-  restore(snapshot) {
-    return this.restoreRun(snapshot);
+  restore(snapshot, options) {
+    return this.restoreRun(snapshot, options);
   }
 
   getGhostY() {

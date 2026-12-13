@@ -124,7 +124,10 @@ function restoreGame() {
   mouse.reset();
   touch.reset();
   ui.showGame();
-  const restored = engine.restoreRun(snapshot);
+  // Menu Resume is an explicit request to continue playing, so a saved
+  // paused snapshot (e.g. saved on page hide) restores straight into the
+  // active state instead of emitting pause and reopening the pause modal.
+  const restored = engine.restoreRun(snapshot, { startActive: true });
   if (!restored) {
     settings.run = null;
     saveSettings(settings);

@@ -250,6 +250,40 @@ describe('engine', () => {
     expect(engine.current.y).toBeGreaterThan(y);
   });
 
+  it('restores a paused snapshot into the active state when startActive is set (menu Resume)', () => {
+    const engine = new TetrisEngine();
+    engine.start();
+    engine.update(900);
+    engine.pause();
+    const snapshot = engine.serializeRun();
+    expect(snapshot.state).toBe('paused');
+    const piece = snapshot.current.type;
+    const score = snapshot.score;
+
+    const events = [];
+    const restored = new TetrisEngine({ onEvent: (e) => events.push(e.type) });
+    expect(restored.restoreRun(snapshot, { startActive: true })).toBe(true);
+    expect(restored.state).toBe('playing');
+    // Only 'start' fires, so the UI closes overlays instead of opening pause.
+    expect(events).toEqual(['start']);
+    expect(restored.current.type).toBe(piece);
+    expect(restored.score).toBe(score);
+    expect(restored.serializeRun().state).toBe('playing');
+  });
+
+  it('restores a paused snapshot as paused by default (no startActive)', () => {
+    const engine = new TetrisEngine();
+    engine.start();
+    engine.pause();
+    const snapshot = engine.serializeRun();
+
+    const events = [];
+    const restored = new TetrisEngine({ onEvent: (e) => events.push(e.type) });
+    expect(restored.restoreRun(snapshot)).toBe(true);
+    expect(restored.state).toBe('paused');
+    expect(events).toEqual(['start', 'pause']);
+  });
+
   it('ends the game when a new piece cannot spawn', () => {
     const engine = new TetrisEngine();
     engine.start();
